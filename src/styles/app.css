@@ -566,6 +566,7 @@ a {
   box-shadow: 0 0 0 1px rgb(248 234 206 / 0.12);
 }
 .hero__counter {
+  position: relative;
   min-width: 4.5rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -573,6 +574,29 @@ a {
   letter-spacing: 0.12em;
   opacity: 0.85;
 }
+.hero__progress {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: -0.45rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--mellow-pistachio);
+  transform-origin: left center;
+  animation: hero-progress linear forwards;
+}
+.hero__progress[data-running='false'] {
+  animation-play-state: paused;
+}
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 .hero__product {
   grid-area: product;
   text-align: center;

@@ -89,7 +89,13 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   const [active, setActive] = useState(0)
   const [variantChoice, setVariantChoice] = useState<Record<string, string>>({})
   const [variantHint, setVariantHint] = useState(false)
+  /** Pausa elegida con el botón: detiene flotación y reproducción automática. */
   const [userPaused, setUserPaused] = useState(false)
+  /** La reproducción automática se detiene en cuanto el usuario interactúa y no se reanuda sola. */
+  const [autoStopped, setAutoStopped] = useState(false)
+  /** Pausas temporales mientras el puntero está encima o el foco está en los controles. */
+  const [hovering, setHovering] = useState(false)
+  const [focusWithin, setFocusWithin] = useState(false)
   const [inView, setInView] = useState(true)
   const [tabVisible, setTabVisible] = useState(() => (typeof document === 'undefined' ? true : !document.hidden))
   const [pw, setPw] = useState(0)
@@ -118,10 +124,14 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   const go = useCallback(
     (dir: 1 | -1) => {
       setVariantHint(false)
+      setAutoStopped(true)
       setActive((a) => (a + dir + n) % n)
     },
     [n],
   )
+
+  const autoplayEnabled = !reduced && n > 1 && (mobile ? config.hero.mobileAutoplay : config.hero.desktopAutoplay)
+  const intervalMs = Math.max(3000, config.hero.autoplayIntervalMs ?? 4500)
 
   /* -------- tamaño del producto según el escenario (ResizeObserver) -------- */
   useLayoutEffect(() => {
@@ -205,6 +215,26 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   }, [reduced, mobile, n])
 
   const running = !reduced && !externallyPaused && !userPaused && inView && tabVisible
+  const autoplayRunning = autoplayEnabled && running && !autoStopped && !hovering && !focusWithin
+
+  /* -------- reproducción automática: un temporizador por producto, se reinicia en cada cambio -------- */
+  // Tiempo restante del producto actual: una pausa temporal (hover/foco) no reinicia la cuenta.
+  const remaining = useRef(intervalMs)
+  useEffect(() => {
+    remaining.current = intervalMs
+  }, [active, intervalMs])
+  useEffect(() => {
+    if (!autoplayRunning) return
+    const started = performance.now()
+    const t = window.setTimeout(() => {
+      setVariantHint(false)
+      setActive((a) => (a + 1) % n)
+    }, remaining.current)
+    return () => {
+      window.clearTimeout(t)
+      remaining.current = Math.max(0, remaining.current - (performance.now() - started))
+    }
+  }, [autoplayRunning, active, n])
   useEffect(() => {
     const tl = floatTl.current
     if (!tl) return
@@ -254,6 +284,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     if (trackRef.current) gsap.to(trackRef.current, { x: 0, duration: 0.4, ease: 'power2.out' })
     if (cancelled) return
     const threshold = Math.min(70, (pw || 300) * 0.2)
+    if (d.horizontal) setAutoStopped(true)
     if (d.horizontal && Math.abs(d.dx) > threshold) {
       go(d.dx < 0 ? 1 : -1)
       return
@@ -265,6 +296,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
         const idx = Number(slot.dataset.index)
         if (Number.isInteger(idx) && idx !== activeRef.current) {
           setVariantHint(false)
+          setAutoStopped(true)
           setActive(idx)
         }
       }
@@ -292,7 +324,20 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     onAdd(p, vId)
   }
 
-  const ambient = !reduced && config.hero.showPauseWhenAmbientMotion
+  const ambient = !reduced && (config.hero.showPauseWhenAmbientMotion || autoplayEnabled)
+  // El botón muestra «reanudar» si el usuario pausó o si la reproducción automática se detuvo al interactuar.
+  const showsPaused = userPaused || (autoplayEnabled && autoStopped)
+  const togglePause = () => {
+    if (showsPaused) {
+      setUserPaused(false)
+      setAutoStopped(false)
+    } else {
+      setUserPaused(true)
+    }
+  }
+  const pauseLabel = showsPaused
+    ? autoplayEnabled ? 'Reanudar carrusel automático' : 'Reanudar movimiento'
+    : autoplayEnabled ? 'Pausar carrusel automático' : 'Pausar movimiento'
 
   return (
     <section className="hero" ref={sectionRef} aria-labelledby={titleId}>
@@ -303,7 +348,12 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
         <p className="hero__subtitle">{config.hero.subtitle}</p>
       </div>
 
-      <div className="hero__scene" ref={sceneRef}>
+      <div
+        className="hero__scene"
+        ref={sceneRef}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setHovering(true)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setHovering(false)}
+      >
         <div className="hero__disc" aria-hidden="true">
           <svg viewBox="0 0 1000 1000" className="hero__disc-svg" focusable="false">
             <defs>
@@ -349,13 +399,30 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
           </div>
         </div>
 
-        <div className="hero__panel" role="group" aria-roledescription="carrusel" aria-label="Cake Boxes destacados">
+        <div
+          className="hero__panel"
+          role="group"
+          aria-roledescription="carrusel"
+          aria-label="Cake Boxes destacados"
+          onFocus={() => setFocusWithin(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false)
+          }}
+        >
           <div className="hero__controls">
             <button type="button" className="icon-btn icon-btn--light" onClick={() => go(-1)} aria-label="Cake Box anterior">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
             <span className="hero__counter" aria-hidden="true">
               {String(active + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
+              {autoplayEnabled && !autoStopped && !userPaused && (
+                <span
+                  key={active}
+                  className="hero__progress"
+                  data-running={autoplayRunning ? 'true' : 'false'}
+                  style={{ animationDuration: `${intervalMs}ms` }}
+                />
+              )}
             </span>
             <button type="button" className="icon-btn icon-btn--light" onClick={() => go(1)} aria-label="Cake Box siguiente">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
@@ -364,12 +431,12 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
               <button
                 type="button"
                 className="icon-btn icon-btn--light icon-btn--ghost"
-                onClick={() => setUserPaused((p) => !p)}
-                aria-pressed={userPaused}
-                aria-label={userPaused ? 'Reanudar movimiento' : 'Pausar movimiento'}
-                title={userPaused ? 'Reanudar movimiento' : 'Pausar movimiento'}
+                onClick={togglePause}
+                aria-pressed={showsPaused}
+                aria-label={pauseLabel}
+                title={pauseLabel}
               >
-                {userPaused ? (
+                {showsPaused ? (
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" className="fill" /></svg>
                 ) : (
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>
@@ -379,7 +446,8 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
           </div>
 
           <div className="hero__product">
-            <p className="visually-hidden" aria-live="polite">
+            {/* Durante la reproducción automática no se anuncia cada cambio. */}
+            <p className="visually-hidden" aria-live={autoplayRunning ? 'off' : 'polite'}>
               {`${product.name}, ${active + 1} de ${n}`}
             </p>
             {product.kind === 'design_placeholder' && <span className="tag tag--accent">Muestra de diseño</span>}
@@ -407,6 +475,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
                       checked={chosenVariantId === v.id}
                       onChange={() => {
                         setVariantHint(false)
+                        setAutoStopped(true)
                         setVariantChoice((c) => ({ ...c, [product.id]: v.id }))
                       }}
                     />

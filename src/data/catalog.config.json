@@ -60,8 +60,9 @@
     "subtitle": "Elige tu Cake Box y prepara tu pedido.",
     "primaryCta": "Elegir mi Cake Box",
     "arcText": "MELLOW · CAKE BOXES · MELLOW",
-    "desktopAutoplay": false,
-    "mobileAutoplay": false,
+    "desktopAutoplay": true,
+    "mobileAutoplay": true,
+    "autoplayIntervalMs": 4500,
     "showPauseWhenAmbientMotion": true
   },
   "products": [

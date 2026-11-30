@@ -86,6 +86,8 @@ export interface CatalogConfig {
     arcText: string
     desktopAutoplay: boolean
     mobileAutoplay: boolean
+    /** Tiempo que cada Cake Box permanece al frente durante la reproducción automática. */
+    autoplayIntervalMs?: number
     showPauseWhenAmbientMotion: boolean
   }
   products: Product[]

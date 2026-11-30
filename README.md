@@ -30,10 +30,11 @@ El build usa `base: './'`, así que `dist/` se puede servir desde cualquier carp
   - Arrastre horizontal. El scroll vertical sigue siendo nativo (`touch-action: pan-y`).
   - Botones anterior/siguiente y un botón visible para pausar o reanudar.
   - **Reproducción automática:** cada Cake Box pasa cada 4,5 s (`autoplayIntervalMs`; se activa con `desktopAutoplay` y `mobileAutoplay`). Una barra pistacho marca el tiempo.
-    - Tocar las flechas o arrastrar no la detiene: solo reinicia la cuenta, con 1,5 s extra antes del siguiente cambio.
-    - Solo el botón de pausa la detiene, y vuelve con «Reanudar».
-    - Con movimiento reducido también avanza, pero con un fundido en lugar del desplazamiento.
-    - Durante la reproducción no se anuncia cada cambio a lectores de pantalla.
+    - Un clic o toque en las flechas no la detiene: tras un cambio manual espera 1,5 s extra y sigue.
+    - Se pausa mientras haya interacción: foco de teclado en los controles, ratón sobre el bloque de información, gesto mantenido o un sabor elegido sin añadir.
+    - El botón de pausa la detiene hasta pulsar «Reanudar», aunque se abra y cierre una ficha.
+    - Con `prefers-reduced-motion` no avanza sola; flechas, arrastre y selección siguen funcionando.
+    - Solo se anuncian a lectores de pantalla los cambios manuales.
 - **Orden:** el de `products` en la configuración. Chocolate va primero.
 - **Pausa automática.** El movimiento se detiene fuera de viewport, con la pestaña oculta, con la ficha o el carrito abiertos, o cuando lo pausa el usuario.
 - **`prefers-reduced-motion`.** Sin flotación ni desplazamientos; el cambio de producto es un fundido corto.
@@ -43,7 +44,7 @@ El build usa `base: './'`, así que `dist/` se puede servir desde cualquier carp
   - **Online** nunca se activa: no hay servidor ni proveedor de pago.
 - **Placeholders.** Volúmenes neutros rotulados «MUESTRA · FOTO PENDIENTE». No representan envases reales.
 - **Logo.** «MELLOW» en texto plano con tracking, como identificación temporal. No es el logo oficial.
-- **Secciones omitidas.** La FAQ (`faq: []`) no se renderiza. La sección editorial solo aparece en demo, con el hueco de foto identificado. El pie solo enlaza a Instagram.
+- **Secciones omitidas.** La FAQ (`faq: []`) no se renderiza. La sección editorial aparece solo con foto (`editorial-texture` en `ready`) y `editorial.body` aprobados. El pie solo enlaza a Instagram.
 - **Metadatos.** Sin datos estructurados de producto ni de precio, y `noindex` mientras sea demo.
 
 ## Pendiente para pasar de demo a pedidos reales
@@ -76,5 +77,14 @@ El build usa `base: './'`, así que `dist/` se puede servir desde cualquier carp
 - [ ] Probar un pedido de principio a fin.
 - [ ] Pago online: requiere proveedor y backend que validen precio, stock y total, más confirmación verificada del servidor. No está incluido.
 
-## Verificación
-Las comprobaciones se hicieron con Playwright/Chromium contra el build. El detalle está en la descripción del commit.
+## Pruebas
+Requieren Playwright con Chromium.
+```bash
+npm run build && npm run test:fixture      # build normal + copia de prueba con stock agotado (.fixture/)
+npx vite preview --port 4173 &             # build normal
+npx vite preview --outDir .fixture/dist --port 4174 &
+npm run test:unit                          # reglas de carrito, variantes y sedes
+npm run test:audit                         # reproducción de la auditoría + pruebas adicionales
+npm run test:e2e                           # regresión general (anchos, teclado, carrito) + autoavance
+```
+Detalle de las correcciones de la auditoría: [`docs/AUDITORIA_CORRECCIONES.md`](docs/AUDITORIA_CORRECCIONES.md).

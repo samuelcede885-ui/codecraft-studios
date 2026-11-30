@@ -23,7 +23,11 @@ export interface Variant {
 
 export interface LocationStock {
   locationId: string
+  /** Si se indica, el registro aplica solo a esa variante. */
+  variantId?: string | null
   availability: Availability
+  /** Unidades verificadas en la sede, o null si se desconocen. */
+  quantity?: number | null
 }
 
 export interface Product {
@@ -315,13 +319,36 @@ export function addAriaLabel(p: Product) {
 export const productTag = (p: Product) => (isSample(p) ? 'Muestra de diseño' : p.badge ?? null)
 
 /** Se puede añadir al carrito según el modo. En demo, todo lo que no esté agotado (son muestras). */
+export type AddBlock = 'needs_variant' | 'out_of_stock' | 'not_orderable'
+
+/**
+ * Validación ÚNICA para añadir (hero, catálogo, ficha y controlador del carrito).
+ * null = se puede añadir. En demo, «unknown» se permite como muestra; en operación real
+ * solo se admite lo que tiene precio, moneda y disponibilidad confirmados.
+ */
+export function addBlockReason(product: Product, variant: Variant | null, mode: Mode = MODE): AddBlock | null {
+  if (product.requiresVariantSelection && product.variants.length > 0 && !variant) return 'needs_variant'
+  const a = variant ? variant.availability : product.availability
+  if (a === 'out_of_stock') return 'out_of_stock'
+  if (mode !== 'demo' && !isCommerciallyOrderable(product, variant)) return 'not_orderable'
+  return null
+}
+
 export function canAdd(product: Product, variant: Variant | null, mode: Mode = MODE): boolean {
-  if (product.requiresVariantSelection && !variant) return false
-  if (mode === 'demo') {
-    const a = variant ? variant.availability : product.availability
-    return a !== 'out_of_stock'
+  return addBlockReason(product, variant, mode) === null
+}
+
+/** Texto para explicar por qué no se puede añadir. */
+export function addBlockMessage(reason: AddBlock, product: Product, variant: Variant | null): string {
+  const label = variant ? `${product.name} · ${variant.name}` : product.name
+  switch (reason) {
+    case 'needs_variant':
+      return `Elige ${variantChoiceNoun(product)} de ${product.name} antes de añadir.`
+    case 'out_of_stock':
+      return variant ? `${variant.name} está agotado. Elige otra opción.` : `${label} está agotado.`
+    case 'not_orderable':
+      return `${label} no se puede pedir por ahora: falta confirmar precio o disponibilidad.`
   }
-  return isCommerciallyOrderable(product, variant)
 }
 
 /** Límite de cantidad: demoQuantityMax solo en demo; en operación, el límite confirmado. */

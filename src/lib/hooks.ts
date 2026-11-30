@@ -15,7 +15,10 @@ export function useMediaQuery(query: string) {
 
 export const usePrefersReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)')
 
-/** Abre/cierra un <dialog> nativo como modal y devuelve el foco al disparador. */
+/**
+ * Abre/cierra un <dialog> nativo como modal y devuelve el foco al disparador.
+ * `setReturnFocus` permite cerrar enviando el foco a otro destino (p. ej. el catálogo).
+ */
 export function useModalDialog(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDialogElement>(null)
   const returnTo = useRef<HTMLElement | null>(null)
@@ -40,7 +43,7 @@ export function useModalDialog(open: boolean, onClose: () => void) {
       onCloseRef.current()
       const target = returnTo.current
       returnTo.current = null
-      if (target && document.contains(target)) requestAnimationFrame(() => target.focus())
+      if (target && document.contains(target)) requestAnimationFrame(() => target.focus({ preventScroll: true }))
     }
     // Clic en el fondo (fuera del panel) cierra.
     const handleClick = (e: MouseEvent) => {
@@ -54,5 +57,8 @@ export function useModalDialog(open: boolean, onClose: () => void) {
     }
   }, [])
 
-  return ref
+  const setReturnFocus = (el: HTMLElement | null) => {
+    returnTo.current = el
+  }
+  return Object.assign(ref, { setReturnFocus })
 }

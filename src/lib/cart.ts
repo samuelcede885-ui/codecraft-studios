@@ -3,11 +3,15 @@
  * se leen SIEMPRE del catálogo actual. Nada personal se persiste.
  */
 import {
+  MODE,
+  addBlockReason,
   config,
   effectivePriceMinor,
   findProduct,
   findVariant,
   maxQuantityFor,
+  type AddBlock,
+  type Mode,
   type Product,
   type Variant,
 } from './catalog'
@@ -42,6 +46,9 @@ function clampFor(productId: string, variantId: string | null, q: number) {
 export function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
     case 'add': {
+      // Guardia del controlador: aunque un botón quede habilitado por error, aquí no entra nada inválido.
+      const product = findProduct(action.productId)
+      if (!product || addBlockReason(product, findVariant(product, action.variantId)) !== null) return state
       const key = lineKey(action.productId, action.variantId)
       const existing = state.lines.find((l) => lineKey(l.productId, l.variantId) === key)
       if (existing) {
@@ -66,6 +73,38 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       // Se conserva la selección: la revalidación se muestra en el carrito, no se borra nada.
       return { ...state, locationId: action.locationId }
   }
+}
+
+/* ------------------------------------------------------------ plan de añadido */
+
+export interface AddOutcome {
+  status: 'added' | 'partial' | 'at_limit' | 'blocked'
+  /** Unidades que realmente entran. */
+  added: number
+  requested: number
+  /** Cantidad de la línea después de añadir. */
+  quantity: number
+  max: number
+  reason?: AddBlock | 'unknown_product'
+}
+
+/**
+ * Calcula, sin efectos, qué pasará al añadir: cuántas unidades entran y por qué.
+ * El controlador usa este resultado para despachar y para el aviso, así el mensaje
+ * siempre coincide con lo que de verdad cambió en el carrito.
+ */
+export function planAdd(state: CartState, productId: string, variantId: string | null, requested: number): AddOutcome {
+  const req = Math.max(0, Math.floor(requested))
+  const product = findProduct(productId)
+  if (!product) return { status: 'blocked', added: 0, requested: req, quantity: 0, max: 0, reason: 'unknown_product' }
+  const variant = findVariant(product, variantId)
+  const max = maxQuantityFor(product, variant)
+  const current = state.lines.find((l) => lineKey(l.productId, l.variantId) === lineKey(productId, variantId))?.quantity ?? 0
+  const reason = addBlockReason(product, variant)
+  if (reason) return { status: 'blocked', added: 0, requested: req, quantity: current, max, reason }
+  const added = Math.max(0, Math.min(req, max - current))
+  const status = added === 0 ? 'at_limit' : added < req ? 'partial' : 'added'
+  return { status, added, requested: req, quantity: current + added, max }
 }
 
 /* --------------------------------------------------------------- persistencia */
@@ -162,14 +201,7 @@ export function resolveLines(state: CartState): ResolvedLine[] {
     if (!product) continue
     const variant = findVariant(product, line.variantId)
     const unitMinor = effectivePriceMinor(product, variant)
-    let attention: string | null = null
-    if (state.locationId && product.stockByLocation.length) {
-      const stock = product.stockByLocation.find((s) => s.locationId === state.locationId)
-      if (!stock) attention = 'No está confirmado en la sede elegida.'
-      else if (stock.availability === 'out_of_stock') attention = 'Agotado en la sede elegida.'
-    }
-    const a = variant ? variant.availability : product.availability
-    if (!attention && a === 'out_of_stock') attention = 'Agotado actualmente.'
+    const attention = lineAttention(product, variant, line.quantity, state.locationId)
     out.push({
       key: lineKey(line.productId, line.variantId),
       line,
@@ -182,6 +214,36 @@ export function resolveLines(state: CartState): ResolvedLine[] {
     })
   }
   return out
+}
+
+/**
+ * Revalida una línea contra el catálogo actual y la sede elegida.
+ * «unknown» NO equivale a disponible: en operación real exige atención.
+ */
+export function lineAttention(
+  product: Product,
+  variant: Variant | null,
+  quantity: number,
+  locationId: string | null,
+  mode: Mode = MODE,
+): string | null {
+  const reason = addBlockReason(product, variant, mode)
+  if (reason === 'out_of_stock') return 'Agotado actualmente.'
+  if (reason === 'needs_variant') return 'Falta elegir una opción.'
+  if (locationId && product.stockByLocation.length) {
+    const stock =
+      product.stockByLocation.find((s) => s.locationId === locationId && variant && s.variantId === variant.id) ??
+      product.stockByLocation.find((s) => s.locationId === locationId && !s.variantId)
+    if (!stock) return 'No está confirmado en la sede elegida.'
+    if (stock.availability === 'out_of_stock') return 'Agotado en la sede elegida.'
+    if (stock.availability === 'unknown' && mode !== 'demo') return 'Disponibilidad por confirmar en la sede elegida.'
+    if (Number.isInteger(stock.quantity) && quantity > (stock.quantity as number))
+      return `Solo hay ${stock.quantity} disponibles en la sede elegida.`
+  }
+  if (reason === 'not_orderable') return 'Falta confirmar precio o disponibilidad.'
+  const a = variant ? variant.availability : product.availability
+  if (mode !== 'demo' && a === 'unknown') return 'Disponibilidad por confirmar.'
+  return null
 }
 
 export function cartCount(state: CartState) {

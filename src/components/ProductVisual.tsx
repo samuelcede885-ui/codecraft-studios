@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { resolveAsset, type Product } from '../lib/catalog'
 
 /**
@@ -23,9 +24,13 @@ interface Props {
 
 export function ProductVisual({ product, index, decorative = false, priority = false, sizes }: Props) {
   const asset = resolveAsset(product.imageAssetId)
-  if (asset.src) {
+  // Recuerda qué src falló: si el recurso cambia, se vuelve a intentar una sola vez; no hay reintentos en bucle.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const failed = asset.src !== null && failedSrc === asset.src
+  if (asset.src && !failed) {
     return (
       <img
+        onError={() => setFailedSrc(asset.src)}
         className="product-visual product-visual--photo"
         src={asset.src}
         alt={decorative ? '' : product.name}
@@ -41,7 +46,12 @@ export function ProductVisual({ product, index, decorative = false, priority = f
   }
   const s = SWATCHES[index % SWATCHES.length]
   const num = String(index + 1).padStart(2, '0')
-  const label = `Imagen de muestra ${num}: fotografía pendiente${asset.expectedPath ? ` (${asset.expectedPath.split('/').pop()})` : ''}`
+  // Error de carga de una foto real: mismo volumen neutro, con texto honesto y sin nombres de archivo.
+  const label = failed
+    ? `${product.name}: imagen no disponible`
+    : `Imagen de muestra ${num}: fotografía pendiente${asset.expectedPath ? ` (${asset.expectedPath.split('/').pop()})` : ''}`
+  const top = failed ? 'IMAGEN' : 'MUESTRA'
+  const bottom = failed ? 'NO DISPONIBLE' : 'FOTO PENDIENTE'
   return (
     <svg
       className="product-visual product-visual--placeholder"
@@ -64,9 +74,9 @@ export function ProductVisual({ product, index, decorative = false, priority = f
         strokeDasharray="7 7"
       />
       <g fill={s.ink} transform="matrix(1 -0.21 0 1 0 0)" fontFamily="DM Sans Variable, DM Sans, system-ui, sans-serif">
-        <text x="196" y="262" fontSize="15" letterSpacing="4" fontWeight="700">MUESTRA</text>
+        <text x="196" y="262" fontSize="15" letterSpacing="4" fontWeight="700">{top}</text>
         <text x="194" y="318" fontSize="56" fontWeight="700" fontFamily="Fraunces Variable, Fraunces, Georgia, serif">{num}</text>
-        <text x="196" y="346" fontSize="12" letterSpacing="1.5" opacity="0.8">FOTO PENDIENTE</text>
+        <text x="196" y="346" fontSize="12" letterSpacing="1.5" opacity="0.8">{bottom}</text>
       </g>
     </svg>
   )

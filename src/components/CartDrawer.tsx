@@ -24,7 +24,7 @@ interface Props {
   onDismissRestored: () => void
 }
 
-type Status = null | 'demo' | 'whatsapp-opened' | 'whatsapp-error'
+type Status = null | 'demo' | 'whatsapp-opened' | 'whatsapp-error' | 'revalidate'
 
 export function CartDrawer({ open, onClose, state, dispatch, restoredNotice, onDismissRestored }: Props) {
   const ref = useModalDialog(open, onClose)
@@ -48,15 +48,22 @@ export function CartDrawer({ open, onClose, state, dispatch, restoredNotice, onD
   const close = () => ref.current?.close()
 
   const goCatalog = () => {
+    const el = document.getElementById('catalogo')
+    // El foco va al catálogo (no vuelve al botón del carrito) y la página se desplaza hasta él.
+    ref.setReturnFocus(el)
     close()
-    requestAnimationFrame(() => {
-      const el = document.getElementById('catalogo')
-      el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-      el?.focus({ preventScroll: true })
-    })
+    requestAnimationFrame(() =>
+      el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+    )
   }
 
   const sendWhatsApp = () => {
+    // Revalidación final con el catálogo y la sede actuales, justo antes de preparar la solicitud.
+    const fresh = resolveLines(state)
+    if (!fresh.length || fresh.some((l) => l.attention || !isCommerciallyOrderable(l.product, l.variant))) {
+      setStatus('revalidate')
+      return
+    }
     const phone = location?.whatsappNumber && normalizePhone(location.whatsappNumber) ? location.whatsappNumber : config.whatsappNumber
     const message = buildWhatsAppMessage(
       lines.map((l) => ({ name: l.product.name, variantName: l.variant?.name ?? null, quantity: l.line.quantity, lineMinor: l.lineMinor })),
@@ -203,6 +210,9 @@ export function CartDrawer({ open, onClose, state, dispatch, restoredNotice, onD
                 <p className="notice notice--info">
                   Abrimos WhatsApp con tu solicitud. El pedido queda pendiente de confirmación de la tienda.
                 </p>
+              )}
+              {status === 'revalidate' && (
+                <p className="notice notice--warn">Algunos artículos cambiaron de disponibilidad. Revisa los marcados; no se envió nada.</p>
               )}
               {status === 'whatsapp-error' && (
                 <p className="notice notice--warn">No pudimos preparar el enlace de WhatsApp: el número configurado no es válido.</p>

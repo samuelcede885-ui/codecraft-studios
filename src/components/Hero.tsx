@@ -3,8 +3,9 @@ import { gsap } from 'gsap'
 import {
   addAriaLabel,
   addButtonText,
+  addBlockMessage,
+  addBlockReason,
   availabilityLabel,
-  canAdd,
   config,
   effectivePriceMinor,
   formatMinor,
@@ -18,12 +19,13 @@ import {
 } from '../lib/catalog'
 import { useMediaQuery, usePrefersReducedMotion } from '../lib/hooks'
 import { ProductVisual } from './ProductVisual'
+import type { AddHandler } from '../App'
 
 interface Props {
   products: Product[]
   /** Pausa externa: carrito o ficha abiertos. */
   externallyPaused: boolean
-  onAdd: (product: Product, variantId: string | null) => void
+  onAdd: AddHandler
   onOpenDetails: (product: Product) => void
 }
 
@@ -36,6 +38,15 @@ interface Pose {
   opacity: number
   blur: number
   z: number
+}
+
+/** Foco que llegó por teclado (:focus-visible). Un clic o toque en una flecha no pausa el carrusel. */
+function isKeyboardFocus(el: EventTarget) {
+  try {
+    return el instanceof HTMLElement && el.matches(':focus-visible')
+  } catch {
+    return false
+  }
 }
 
 /** Proporción alto/ancho de la imagen (1 para los volúmenes de muestra). */
@@ -102,10 +113,16 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   const [variantHint, setVariantHint] = useState(false)
   /** Pausa elegida con el botón: detiene flotación y reproducción automática. */
   const [userPaused, setUserPaused] = useState(false)
-  /** Cada interacción reinicia la cuenta del carrusel automático (no lo detiene). */
-  const [nudgeTick, setNudgeTick] = useState(0)
   /** El último cambio lo hizo el usuario: el siguiente avance automático espera un poco más. */
   const [manualLast, setManualLast] = useState(false)
+  /* Interacción en curso: mientras dure, el temporizador no cambia de producto. */
+  const [keyboardFocus, setKeyboardFocus] = useState(false) // foco visible (teclado) dentro de los controles
+  const [pointerInPanel, setPointerInPanel] = useState(false) // ratón sobre el bloque de nombre, sabores y acciones
+  const [pointerHeld, setPointerHeld] = useState(false) // dedo o botón pulsado sobre la escena (arrastre)
+  const [choosingVariant, setChoosingVariant] = useState(false) // eligió sabor y aún no añadió ni navegó
+  /** Texto del anuncio para lectores de pantalla: solo cambios manuales. */
+  const [announcement, setAnnouncement] = useState('')
+  const changeSource = useRef<'auto' | 'manual'>('auto')
   const [inView, setInView] = useState(true)
   const [tabVisible, setTabVisible] = useState(() => (typeof document === 'undefined' ? true : !document.hidden))
   const [pw, setPw] = useState(0)
@@ -131,22 +148,21 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   const chosenVariantId = product ? variantChoice[product.id] ?? null : null
   const chosenVariant = product?.variants.find((v) => v.id === chosenVariantId) ?? null
 
-  const nudge = useCallback(() => {
-    setManualLast(true)
-    setNudgeTick((t) => t + 1)
-  }, [])
-
-  const go = useCallback(
-    (dir: 1 | -1) => {
+  /** Cambio de producto hecho por la persona (flechas, arrastre o toque en un vecino). */
+  const selectManually = useCallback(
+    (next: (a: number) => number) => {
+      changeSource.current = 'manual'
       setVariantHint(false)
-      nudge()
-      setActive((a) => (a + dir + n) % n)
+      setChoosingVariant(false)
+      setManualLast(true)
+      setActive((a) => next(a))
     },
-    [n, nudge],
+    [],
   )
+  const go = useCallback((dir: 1 | -1) => selectManually((a) => (a + dir + n) % n), [n, selectManually])
 
-  // Con movimiento reducido también avanza, pero con un fundido simple en lugar del desplazamiento.
-  const autoplayEnabled = n > 1 && (mobile ? config.hero.mobileAutoplay : config.hero.desktopAutoplay)
+  // Respeta prefers-reduced-motion: sin avance automático; flechas, arrastre y selección siguen funcionando.
+  const autoplayEnabled = !reduced && n > 1 && (mobile ? config.hero.mobileAutoplay : config.hero.desktopAutoplay)
   const intervalMs = Math.max(3000, config.hero.autoplayIntervalMs ?? 4500)
 
   /* -------- tamaño del producto según el escenario (ResizeObserver) -------- */
@@ -230,8 +246,19 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     }
   }, [reduced, mobile, n])
 
-  const running = !reduced && !externallyPaused && !userPaused && inView && tabVisible
-  const autoplayRunning = autoplayEnabled && !externallyPaused && !userPaused && inView && tabVisible
+  /* Decisión única de movimiento. La flotación ambiental y el avance automático comparten las mismas
+     pausas de contexto; el avance además se detiene mientras haya interacción. */
+  const contextAllows = !reduced && !externallyPaused && !userPaused && inView && tabVisible
+  const interacting = keyboardFocus || pointerInPanel || pointerHeld || choosingVariant
+  const running = contextAllows
+  const autoplayRunning = autoplayEnabled && contextAllows && !interacting
+
+  /* Anuncio discreto solo para cambios manuales (no durante el avance automático). */
+  useEffect(() => {
+    const p = products[active]
+    if (changeSource.current === 'manual' && p) setAnnouncement(`${p.name}, ${active + 1} de ${n}`)
+    changeSource.current = 'auto'
+  }, [active, n, products])
 
   /* -------- reproducción automática: un temporizador por producto, se reinicia en cada cambio -------- */
   // Tiempo restante del producto actual: una pausa temporal (hover/foco) no reinicia la cuenta.
@@ -239,7 +266,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   useEffect(() => {
     // Tras un cambio manual se da un poco más de tiempo antes de seguir solo.
     remaining.current = manualLast ? intervalMs + 1500 : intervalMs
-  }, [active, intervalMs, nudgeTick, manualLast])
+  }, [active, intervalMs, manualLast])
   useEffect(() => {
     if (!autoplayRunning) return
     const started = performance.now()
@@ -252,7 +279,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
       window.clearTimeout(t)
       remaining.current = Math.max(0, remaining.current - (performance.now() - started))
     }
-  }, [autoplayRunning, active, n, nudgeTick])
+  }, [autoplayRunning, active, n])
   useEffect(() => {
     const tl = floatTl.current
     if (!tl) return
@@ -277,9 +304,23 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   /* -------- arrastre horizontal; el scroll vertical lo gestiona el navegador (touch-action: pan-y) -------- */
   const drag = useRef<{ id: number; x: number; y: number; dx: number; horizontal: boolean | null } | null>(null)
 
+  const releaseHold = useRef<(() => void) | null>(null)
+  useEffect(() => () => releaseHold.current?.(), [])
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, horizontal: null }
+    // Mantener pulsado pausa el avance; se libera al soltar o cancelar en cualquier parte de la página.
+    setPointerHeld(true)
+    releaseHold.current?.()
+    const release = () => {
+      setPointerHeld(false)
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+      releaseHold.current = null
+    }
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    releaseHold.current = release
   }
   const onPointerMove = (e: React.PointerEvent) => {
     const d = drag.current
@@ -288,7 +329,13 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     const dy = e.clientY - d.y
     if (d.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
       d.horizontal = Math.abs(dx) > Math.abs(dy)
-      if (d.horizontal) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+      if (d.horizontal) {
+        try {
+          ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+        } catch {
+          /* el puntero ya no está activo: el arrastre sigue funcionando sin captura */
+        }
+      }
     }
     if (d.horizontal) {
       d.dx = dx
@@ -302,7 +349,6 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     if (trackRef.current) gsap.to(trackRef.current, { x: 0, duration: 0.4, ease: 'power2.out' })
     if (cancelled) return
     const threshold = Math.min(70, (pw || 300) * 0.2)
-    if (d.horizontal) nudge()
     if (d.horizontal && Math.abs(d.dx) > threshold) {
       go(d.dx < 0 ? 1 : -1)
       return
@@ -312,11 +358,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
       const slot = (e.target as HTMLElement).closest<HTMLElement>('[data-index]')
       if (slot) {
         const idx = Number(slot.dataset.index)
-        if (Number.isInteger(idx) && idx !== activeRef.current) {
-          setVariantHint(false)
-          nudge()
-          setActive(idx)
-        }
+        if (Number.isInteger(idx) && idx !== activeRef.current) selectManually(() => idx)
       }
     }
   }
@@ -324,7 +366,10 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   if (!product) return null
 
   const needsVariant = product.requiresVariantSelection && product.variants.length > 0
-  const addable = canAdd(product, chosenVariant)
+  // Falta elegir → el botón guía al selector; elegido y agotado → bloqueado con explicación.
+  const block = addBlockReason(product, chosenVariant)
+  const addDisabled = block !== null && block !== 'needs_variant'
+  const blockText = addDisabled && block ? addBlockMessage(block, product, chosenVariant) : null
   const priceText = chosenVariant ? formatMinor(effectivePriceMinor(product, chosenVariant)) : productPriceLabel(product)
   const availText = availabilityLabel(chosenVariant ? chosenVariant.availability : productAvailability(product))
 
@@ -333,13 +378,16 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     const p = products[activeRef.current]
     const vId = p ? variantChoice[p.id] ?? null : null
     if (!p) return
-    if (p.requiresVariantSelection && !vId) {
+    const reason = addBlockReason(p, p.variants.find((v) => v.id === vId) ?? null)
+    if (reason === 'needs_variant') {
       setVariantHint(true)
       document.getElementById(`${variantGroupId}-0`)?.focus()
       return
     }
+    if (reason) return // el controlador tampoco lo aceptaría; el botón ya muestra el motivo
     setVariantHint(false)
-    onAdd(p, vId)
+    const outcome = onAdd(p, vId)
+    if (outcome.added > 0) setChoosingVariant(false)
   }
 
   const ambient = autoplayEnabled || (!reduced && config.hero.showPauseWhenAmbientMotion)
@@ -414,6 +462,12 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
           role="group"
           aria-roledescription="carrusel"
           aria-label="Cake Boxes destacados"
+          onPointerEnter={(e) => e.pointerType === 'mouse' && setPointerInPanel(true)}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && setPointerInPanel(false)}
+          onFocus={(e) => setKeyboardFocus(isKeyboardFocus(e.target))}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKeyboardFocus(false)
+          }}
         >
           <div className="hero__controls">
             <button type="button" className="icon-btn icon-btn--light" onClick={() => go(-1)} aria-label="Cake Box anterior">
@@ -423,7 +477,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
               {String(active + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
               {autoplayEnabled && !userPaused && (
                 <span
-                  key={`${active}-${nudgeTick}`}
+                  key={`${active}-${manualLast ? 'm' : 'a'}`}
                   className="hero__progress"
                   data-running={autoplayRunning ? 'true' : 'false'}
                   style={{ animationDuration: `${manualLast ? intervalMs + 1500 : intervalMs}ms` }}
@@ -452,9 +506,9 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
           </div>
 
           <div className="hero__product">
-            {/* Durante la reproducción automática no se anuncia cada cambio. */}
-            <p className="visually-hidden" aria-live={autoplayRunning ? 'off' : 'polite'}>
-              {`${product.name}, ${active + 1} de ${n}`}
+            {/* Solo se anuncian los cambios manuales; el avance automático no genera anuncios. */}
+            <p className="visually-hidden" aria-live="polite" aria-atomic="true">
+              {announcement}
             </p>
             {productTag(product) && <span className="tag tag--accent">{productTag(product)}</span>}
             <h2 className="hero__product-name">
@@ -481,11 +535,14 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
                       checked={chosenVariantId === v.id}
                       onChange={() => {
                         setVariantHint(false)
-                        nudge()
+                        setChoosingVariant(true)
                         setVariantChoice((c) => ({ ...c, [product.id]: v.id }))
                       }}
                     />
-                    <span>{v.name}</span>
+                    <span>
+                      {v.name}
+                      {v.availability === 'out_of_stock' && <span className="chip__note"> · Agotado</span>}
+                    </span>
                   </label>
                 ))}
                 {variantHint && (
@@ -495,6 +552,11 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
                 )}
               </fieldset>
             )}
+            {blockText && (
+              <p id={`${variantGroupId}-block`} className="hero__block" role="status">
+                {blockText}
+              </p>
+            )}
           </div>
 
           <div className="hero__actions">
@@ -502,7 +564,8 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
               type="button"
               className="btn btn--cream"
               onClick={handleAdd}
-              disabled={!needsVariant && !addable}
+              disabled={addDisabled}
+              aria-describedby={blockText ? `${variantGroupId}-block` : undefined}
               aria-label={addAriaLabel(product)}
             >
               {addButtonText(product)}

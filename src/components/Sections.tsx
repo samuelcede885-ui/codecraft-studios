@@ -1,28 +1,20 @@
 import { IS_DEMO, MODE, config, resolveAsset } from '../lib/catalog'
 
-/** Editorial: solo con fotografía aprobada. En demo se muestra el hueco identificado. */
+/**
+ * Editorial: se publica solo con fotografía y texto aprobados. Mientras falte alguno, la
+ * sección no se renderiza (sin hueco ni marcadores internos en la vista de presentación).
+ */
 export function Editorial() {
   const asset = resolveAsset(config.editorial.imageAssetId)
-  if (!asset.src && !IS_DEMO) return null
+  if (!asset.src || !config.editorial.body) return null
   return (
     <section className="section editorial" aria-labelledby="editorial-titulo">
       <figure className="editorial__media">
-        {asset.src ? (
-          <img src={asset.src} alt="" width={1600} height={1000} loading="lazy" decoding="async" />
-        ) : (
-          <div className="editorial__placeholder" role="img" aria-label="Fotografía editorial pendiente">
-            <span>Fotografía de textura pendiente</span>
-            <small>{asset.expectedPath?.split('/').pop()}</small>
-          </div>
-        )}
+        <img src={asset.src} alt="" width={asset.width ?? 1600} height={asset.height ?? 1000} loading="lazy" decoding="async" />
       </figure>
       <div className="editorial__copy">
         <h2 id="editorial-titulo" className="editorial__title">{config.editorial.title}</h2>
-        {config.editorial.body ? (
-          <p>{config.editorial.body}</p>
-        ) : (
-          IS_DEMO && <p className="fine fine--light">Texto editorial pendiente de aprobación por la marca.</p>
-        )}
+        <p>{config.editorial.body}</p>
       </div>
     </section>
   )

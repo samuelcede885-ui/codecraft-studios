@@ -1,21 +1,51 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { IS_DEMO, PRODUCTS, config, findVariant, isSample, modeInfo, type Product } from './lib/catalog'
-import { cartCount, cartReducer, loadCart, saveCart } from './lib/cart'
+import { IS_DEMO, PRODUCTS, addBlockMessage, config, findVariant, isSample, modeInfo, type Product } from './lib/catalog'
+import { cartCount, cartReducer, loadCart, planAdd, saveCart, type AddOutcome, type CartAction } from './lib/cart'
 import { Header } from './components/Header'
 import { Hero } from './components/Hero'
 import { Catalog } from './components/Catalog'
 import { ProductDialog } from './components/ProductDialog'
 import { CartDrawer } from './components/CartDrawer'
-import { Editorial, Faq, Footer, HowToOrder } from './components/Sections'
-import { Toast } from './components/Toast'
+import { Faq, Footer, HowToOrder, Editorial } from './components/Sections'
+import { Toast, type ToastMessage } from './components/Toast'
 
 const initial = typeof window !== 'undefined' ? loadCart() : { state: { lines: [], locationId: null }, dropped: 0 }
 
+export type AddHandler = (product: Product, variantId: string | null, quantity?: number) => AddOutcome
+
+/** Texto del aviso según lo que realmente cambió en el carrito. */
+function outcomeMessage(product: Product, variantId: string | null, o: AddOutcome): ToastMessage {
+  const variant = findVariant(product, variantId)
+  const name = variant ? `${product.name} · ${variant.name}` : product.name
+  const where = isSample(product) ? 'tu selección de muestra' : IS_DEMO ? 'tu selección (demostración)' : 'tu selección'
+  switch (o.status) {
+    case 'added':
+      return { tone: 'ok', text: o.added > 1 ? `${o.added} × ${name} añadidos a ${where}` : `${name} añadido a ${where}` }
+    case 'partial':
+      return {
+        tone: 'warn',
+        text: `Solo se añadió ${o.added} de ${o.requested}: ${name} llegó al máximo de ${o.max} por artículo.`,
+      }
+    case 'at_limit':
+      return { tone: 'warn', text: `${name} ya tiene el máximo de ${o.max} en tu selección. No se añadió nada.` }
+    case 'blocked':
+      return {
+        tone: 'warn',
+        text:
+          o.reason && o.reason !== 'unknown_product'
+            ? addBlockMessage(o.reason, product, variant)
+            : `${product.name} ya no está en el catálogo.`,
+      }
+  }
+}
+
 export default function App() {
   const [cart, dispatch] = useReducer(cartReducer, initial.state)
+  // Copia síncrona del carrito: varias pulsaciones seguidas se calculan sobre el estado ya actualizado.
+  const cartRef = useRef(initial.state)
   const [cartOpen, setCartOpen] = useState(false)
   const [detail, setDetail] = useState<Product | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<ToastMessage | null>(null)
   const [restoredNotice, setRestoredNotice] = useState<string | null>(
     initial.dropped > 0 ? 'Algunos artículos guardados ya no están en el catálogo actual y no se recuperaron.' : null,
   )
@@ -27,26 +57,25 @@ export default function App() {
   }, [])
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg)
-    window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(null), 3600)
+  const dispatchCart = useCallback((action: CartAction) => {
+    cartRef.current = cartReducer(cartRef.current, action)
+    dispatch(action)
   }, [])
 
-  const add = useCallback(
-    (product: Product, variantId: string | null, quantity = 1) => {
-      dispatch({ type: 'add', productId: product.id, variantId, quantity })
-      const v = findVariant(product, variantId)
-      const name = v ? `${product.name} · ${v.name}` : product.name
-      showToast(
-        isSample(product)
-          ? `${name} añadido a tu selección de muestra`
-          : IS_DEMO
-            ? `${name} añadido a tu selección (demostración)`
-            : `${name} añadido a tu selección`,
-      )
+  const showToast = useCallback((msg: ToastMessage) => {
+    setToast(msg)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), msg.tone === 'warn' ? 5000 : 3600)
+  }, [])
+
+  const add = useCallback<AddHandler>(
+    (product, variantId, quantity = 1) => {
+      const outcome = planAdd(cartRef.current, product.id, variantId, quantity)
+      if (outcome.added > 0) dispatchCart({ type: 'add', productId: product.id, variantId, quantity: outcome.added })
+      showToast(outcomeMessage(product, variantId, outcome))
+      return outcome
     },
-    [showToast],
+    [dispatchCart, showToast],
   )
 
   const openCart = useCallback(() => {
@@ -73,7 +102,7 @@ export default function App() {
         open={cartOpen}
         onClose={() => setCartOpen(false)}
         state={cart}
-        dispatch={dispatch}
+        dispatch={dispatchCart}
         restoredNotice={restoredNotice}
         onDismissRestored={() => setRestoredNotice(null)}
       />

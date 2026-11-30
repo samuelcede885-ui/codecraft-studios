@@ -1,5 +1,10 @@
+export interface ToastMessage {
+  tone: 'ok' | 'warn'
+  text: string
+}
+
 interface Props {
-  message: string | null
+  message: ToastMessage | null
   onOpenCart: () => void
 }
 
@@ -8,8 +13,8 @@ export function Toast({ message, onOpenCart }: Props) {
   return (
     <div className="toast-region" role="status" aria-live="polite">
       {message && (
-        <div className="toast">
-          <span>{message}</span>
+        <div className={`toast toast--${message.tone}`}>
+          <span>{message.text}</span>
           <button type="button" className="link-btn link-btn--light" onClick={onOpenCart}>Ver selección</button>
         </div>
       )}

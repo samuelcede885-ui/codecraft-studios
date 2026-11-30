@@ -982,19 +982,28 @@ dialog::backdrop {
 }
 .dialog__panel {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   background: var(--color-page);
   border-radius: var(--radius-panel);
-  overflow: auto;
+  overflow: hidden;
   max-height: calc(100dvh - 2rem);
+  display: flex;
+  flex-direction: column;
+}
+/* Solo esta zona se desplaza; el botón de cerrar queda fijo sobre ella. */
+.dialog__scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
 }
 .dialog__close {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
-  z-index: 1;
+  z-index: 2;
   background: var(--mellow-ivory);
+  box-shadow: 0 0.25rem 0.75rem rgb(56 12 30 / 0.12);
 }
 .dialog__media {
   background: var(--color-surface);
@@ -1006,8 +1015,17 @@ dialog::backdrop {
 .dialog__media .product-visual {
   width: 100%;
   max-width: 24rem;
-  aspect-ratio: 1;
   height: auto;
+}
+/* Foto real: conserva su proporción natural (~1,8:1). */
+.dialog__media .product-visual--photo {
+  max-width: 28rem;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+/* Sustituto (muestra o error de carga): volumen cuadrado. */
+.dialog__media .product-visual--placeholder {
+  aspect-ratio: 1;
 }
 .dialog__body {
   padding: 2rem 1.75rem 1.75rem;
@@ -1084,6 +1102,10 @@ dialog::backdrop {
 .variant-option__price {
   font-size: 0.88rem;
   opacity: 0.8;
+}
+.variant-option--disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 .variant-list--hint .variant-option {
   border-color: var(--mellow-plum);
@@ -1447,7 +1469,7 @@ dialog::backdrop {
   .editorial {
     grid-template-columns: 1fr;
   }
-  .dialog__panel {
+  .dialog__scroll {
     grid-template-columns: 1fr;
   }
   .dialog__media {
@@ -1549,4 +1571,20 @@ dialog::backdrop {
   .hero__stage:not(.is-animated) .hero__slot {
     transition: none;
   }
+}
+
+/* Aviso cuando no se añadió todo lo pedido: mismo toast, con un borde de atención. */
+.toast--warn {
+  box-shadow:
+    inset 4px 0 0 var(--mellow-pistachio),
+    0 1rem 2rem rgb(32 41 64 / 0.3);
+}
+.hero__block {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mellow-pistachio);
+}
+.chip__note {
+  font-weight: 500;
+  opacity: 0.85;
 }

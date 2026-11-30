@@ -31,6 +31,14 @@ export function Header({ count, onOpenCart }: Props) {
     }
   }, [menuOpen])
 
+  // Si la ventana pasa a ancho de escritorio con el menú abierto, se cierra (el botón deja de existir).
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 861px)')
+    const onChange = () => mql.matches && setMenuOpen(false)
+    mql.addEventListener('change', onChange)
+    return () => mql.removeEventListener('change', onChange)
+  }, [])
+
   const close = () => setMenuOpen(false)
 
   return (

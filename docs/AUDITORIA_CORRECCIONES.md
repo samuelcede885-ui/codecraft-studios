@@ -55,3 +55,43 @@ Para repetirlas: `npm run build && npm run test:fixture`; servir `npx vite previ
 - Pruebas con lectores de pantalla reales (VoiceOver/NVDA). Se verificaron los atributos y anuncios, no la experiencia auditiva.
 - Disponibilidad por sede: queda preparada, pero no hay sedes configuradas (`locations: []`). Se comprobó con objetos de prueba unitarios, no con sedes reales.
 - La sección editorial vuelve a aparecer al añadir `editorial.body` y un recurso `editorial-texture` con `status: "ready"`.
+
+## Segunda revisión: búsqueda de errores y animaciones de entrada
+
+### Cómo se buscó
+- Servidor de desarrollo (con los avisos de React y StrictMode activos) y un recorrido completo: hero, sabores, añadir, ficha, carrito y demo de pedido. Resultado: sin avisos.
+- **axe-core 4.10** con la ficha abierta, con el carrito abierto y sobre la página.
+- Barrido de anchos: 320, 360, 390, 430, 600, 700, 768, 820, 1024, 1280, 1440 y 1920 px. Se midieron desborde, CTA visible y textos recortados.
+
+### Errores encontrados y corregidos
+| Error | Corrección |
+|---|---|
+| El menú compacto de móvil quedaba visible al ensanchar la ventana a escritorio | Se cierra al pasar a ≥ 861 px y el CSS lo oculta en escritorio |
+| El aviso de demo quedaba fuera de cualquier región de la página (axe, *moderate*) | Ahora es un `<aside aria-label="Aviso">` |
+| Tabletas de 600–767 px: torta de 216 px | El cálculo del tamaño usa el mismo corte (767 px) que el CSS y las poses: ahora 432–440 px |
+| WhatsApp (modo futuro): `window.open` con `noopener` siempre devuelve `null` y los bloqueadores de ventanas lo frenan | Ahora es un enlace real `<a target="_blank">`, con revalidación al hacer clic y un texto honesto si no se abrió |
+| La primera versión de la animación de entrada dejaba los botones 16 px desplazados (la transición CSS de `.btn` chocaba con `from()` de GSAP) | `fromTo` con valor final explícito y `clearProps`: los elementos terminan sin estilos en línea |
+
+Además, axe marcó un contraste insuficiente en la ficha mientras se abría, porque el panel aún estaba semitransparente. Con la ficha ya abierta, el contraste cumple.
+
+### Animaciones de entrada (`src/lib/motion.ts`)
+- **Carga, unos 1,5 s:**
+  - La cabecera baja y el titular sube palabra a palabra desde una máscara.
+  - El disco borgoña emerge desde abajo y el texto «MELLOW · CAKE BOXES · MELLOW» se desliza por el arco hasta su sitio.
+  - Las tortas entran flotando: primero la central, después las vecinas.
+  - El panel aparece en cascada. Los botones funcionan desde el primer instante.
+- **Al desplazarse:** el titular del catálogo, las tarjetas, los pasos de «Cómo pedir» y el pie suben suavemente al entrar en pantalla, una sola vez. Solo se ocultan elementos que aún no se ven.
+- **Ficha y carrito:** entran con un fundido y un desplazamiento corto. El carrito llega desde la derecha y, en móvil, desde abajo.
+- **Tarjetas:** la torta se eleva un poco al pasar el ratón o con foco de teclado.
+- **Movimiento reducido:** con `prefers-reduced-motion` no se ejecuta nada de lo anterior. Se comprobó que todo está visible desde el primer instante.
+
+### Resultado de las pruebas tras estos cambios
+Compilación y consola en desarrollo sin errores, axe sin violaciones y anchos de 320 a 1920 px correctos.
+
+| Suite | Resultado |
+|---|---|
+| Unitarias | 17/17 |
+| Reproducción de la auditoría | 17/17 |
+| Adicionales | 18/18 |
+| Regresión | 54/54 |
+| Autoavance | 10/10 |

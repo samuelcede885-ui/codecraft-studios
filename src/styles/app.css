@@ -1588,3 +1588,85 @@ dialog::backdrop {
   font-weight: 500;
   opacity: 0.85;
 }
+
+/* ------------------------------------------------------------ entradas y micro-movimiento */
+
+/* Máscara de cada palabra del titular para la entrada. */
+.hero__title .word {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.08em; /* deja sitio a los descendentes (p, j) */
+  margin-bottom: -0.08em;
+  vertical-align: top;
+}
+.hero__title .word > span {
+  display: inline-block;
+}
+
+/* El menú compacto no existe en escritorio aunque haya quedado abierto. */
+@media (min-width: 861px) {
+  .site-header__menu {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Ficha y carrito: entran con suavidad en lugar de aparecer de golpe. */
+  dialog[open]::backdrop {
+    animation: mellow-fade 0.3s ease both;
+  }
+  dialog.dialog[open] .dialog__panel {
+    animation: mellow-dialog-in 0.42s var(--ease-standard) both;
+  }
+  dialog.drawer[open] .drawer__panel {
+    animation: mellow-drawer-in 0.45s var(--ease-standard) both;
+  }
+  dialog.drawer[open] .line {
+    animation: mellow-rise 0.45s var(--ease-standard) both;
+  }
+  dialog.drawer[open] .line:nth-child(2) { animation-delay: 0.05s; }
+  dialog.drawer[open] .line:nth-child(3) { animation-delay: 0.1s; }
+  dialog.drawer[open] .line:nth-child(n + 4) { animation-delay: 0.15s; }
+
+  /* Tarjetas del catálogo: la torta se eleva un poco al pasar el ratón o con foco. */
+  .product-card__media .product-visual {
+    transition: transform 0.5s var(--ease-standard), filter 0.5s var(--ease-standard);
+  }
+  .product-card:hover .product-card__media .product-visual,
+  .product-card:focus-within .product-card__media .product-visual {
+    transform: translateY(-8px) scale(1.03);
+    filter: drop-shadow(0 1.4rem 1.4rem rgb(56 12 30 / 0.2));
+  }
+  .product-card {
+    transition: box-shadow 0.4s var(--ease-standard);
+  }
+  .product-card:hover {
+    box-shadow: 0 1rem 2.5rem rgb(56 12 30 / 0.1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+  dialog.drawer[open] .drawer__panel {
+    animation-name: mellow-sheet-in;
+  }
+}
+@keyframes mellow-fade {
+  from { opacity: 0; }
+}
+@keyframes mellow-dialog-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+}
+@keyframes mellow-drawer-in {
+  from { transform: translateX(100%); }
+}
+@keyframes mellow-sheet-in {
+  from { transform: translateY(100%); }
+}
+@keyframes mellow-rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Fill «backwards»: al terminar manda de nuevo la flotación (GSAP) sobre la opacidad. */
+  .hero__shadow {
+    animation: mellow-fade 0.8s 0.55s backwards;
+  }
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import {
   addAriaLabel,
@@ -171,8 +171,9 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     if (!stage) return
     const measure = () => {
       const { width, height } = stage.getBoundingClientRect()
-      const isMobile = width < 560
-      const size = isMobile ? Math.min(width * 0.72, height * 1.25) : Math.min(width * 0.36, height * 1.45, 620)
+      // Mismo corte que el CSS y las poses (≤ 767 px); en tabletas verticales se limita a 440 px.
+      const isMobile = window.matchMedia('(max-width: 767px)').matches
+      const size = isMobile ? Math.min(width * 0.72, height * 1.25, 440) : Math.min(width * 0.36, height * 1.45, 620)
       setPw(Math.max(96, Math.round(size)))
       // El disco se ancla a la altura real del escenario (ver .hero__disc en CSS).
       sceneRef.current?.style.setProperty('--stage-h', `${Math.round(height)}px`)
@@ -210,9 +211,6 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
       if (reduced && !first) {
         const el = slotRefs.current[active]
         if (el) gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2 })
-      }
-      if (first && !reduced && trackRef.current) {
-        gsap.from(trackRef.current, { y: 28, opacity: 0, duration: 0.6, ease: 'power2.out', clearProps: 'opacity' })
       }
       stageRef.current?.classList.add('is-animated')
     } catch {
@@ -401,8 +399,16 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   return (
     <section className="hero" ref={sectionRef} aria-labelledby={titleId}>
       <div className="hero__intro">
-        <h1 id={titleId} className="hero__title">
-          {config.hero.title}
+        <h1 id={titleId} className="hero__title" aria-label={config.hero.title}>
+          {/* Palabras con máscara para la entrada; el aria-label conserva la lectura de corrido. */}
+          {config.hero.title.split(' ').map((w, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' '}
+              <span className="word" aria-hidden="true">
+                <span>{w}</span>
+              </span>
+            </Fragment>
+          ))}
         </h1>
         <p className="hero__subtitle">{config.hero.subtitle}</p>
       </div>

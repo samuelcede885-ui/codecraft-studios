@@ -159,7 +159,7 @@ const check = (name, ok, extra='') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${n
   // Responsive overflow & CTA visibility
   for (const [w, h] of [[360, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1280, 600], [844, 390]]) {
     const pg = await b.newPage({ viewport: { width: w, height: h } });
-    await pg.goto(URL); await pg.waitForTimeout(700);
+    await pg.goto(URL); await pg.waitForTimeout(1700); // medir en reposo, tras la animación de entrada (~1,5 s)
     const ov = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const cta = await pg.locator('.hero a.btn--accent').boundingBox();
     const add = await pg.locator('.hero .btn--cream').boundingBox();

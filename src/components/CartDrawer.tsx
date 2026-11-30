@@ -57,24 +57,27 @@ export function CartDrawer({ open, onClose, state, dispatch, restoredNotice, onD
     )
   }
 
-  const sendWhatsApp = () => {
-    // Revalidación final con el catálogo y la sede actuales, justo antes de preparar la solicitud.
+  // Enlace real (no window.open): con noopener, window.open devuelve null aunque abra, y los bloqueadores
+  // de ventanas lo frenan. Un <a target="_blank"> lo abre el propio navegador en respuesta al clic.
+  const whatsappUrl =
+    MODE === 'whatsapp'
+      ? buildWhatsAppUrl(
+          location?.whatsappNumber && normalizePhone(location.whatsappNumber) ? location.whatsappNumber : config.whatsappNumber,
+          buildWhatsAppMessage(
+            lines.map((l) => ({ name: l.product.name, variantName: l.variant?.name ?? null, quantity: l.line.quantity, lineMinor: l.lineMinor })),
+            { locationName: location?.name ?? null, deliveryMode: deliveryMode || null, note },
+          ),
+        )
+      : null
+
+  const onWhatsAppClick = (e: React.MouseEvent) => {
+    // Revalidación final con el catálogo y la sede actuales, justo antes de abrir WhatsApp.
     const fresh = resolveLines(state)
     if (!fresh.length || fresh.some((l) => l.attention || !isCommerciallyOrderable(l.product, l.variant))) {
+      e.preventDefault()
       setStatus('revalidate')
       return
     }
-    const phone = location?.whatsappNumber && normalizePhone(location.whatsappNumber) ? location.whatsappNumber : config.whatsappNumber
-    const message = buildWhatsAppMessage(
-      lines.map((l) => ({ name: l.product.name, variantName: l.variant?.name ?? null, quantity: l.line.quantity, lineMinor: l.lineMinor })),
-      { locationName: location?.name ?? null, deliveryMode: deliveryMode || null, note },
-    )
-    const url = buildWhatsAppUrl(phone, message)
-    if (!url) {
-      setStatus('whatsapp-error')
-      return
-    }
-    window.open(url, '_blank', 'noopener,noreferrer')
     setStatus('whatsapp-opened')
   }
 
@@ -188,9 +191,16 @@ export function CartDrawer({ open, onClose, state, dispatch, restoredNotice, onD
                   <label htmlFor={`${titleId}-note`}>Nota para la tienda (opcional)</label>
                   <textarea id={`${titleId}-note`} rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} />
                 </div>
-                <button type="button" className="btn btn--primary btn--block" onClick={sendWhatsApp} disabled={whatsappBlocked}>
-                  Enviar pedido por WhatsApp
-                </button>
+                {whatsappUrl && !whatsappBlocked ? (
+                  <a className="btn btn--primary btn--block" href={whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={onWhatsAppClick}>
+                    Enviar pedido por WhatsApp<span className="visually-hidden"> (se abre en otra pestaña)</span>
+                  </a>
+                ) : (
+                  <button type="button" className="btn btn--primary btn--block" disabled>
+                    Enviar pedido por WhatsApp
+                  </button>
+                )}
+                {!whatsappUrl && <p className="fine">El número de WhatsApp configurado no es válido.</p>}
               </>
             )}
 
@@ -208,7 +218,7 @@ export function CartDrawer({ open, onClose, state, dispatch, restoredNotice, onD
               )}
               {status === 'whatsapp-opened' && (
                 <p className="notice notice--info">
-                  Abrimos WhatsApp con tu solicitud. El pedido queda pendiente de confirmación de la tienda.
+                  Abrimos WhatsApp con tu solicitud en otra pestaña. El pedido queda pendiente de confirmación de la tienda; si no se abrió, vuelve a pulsar el botón.
                 </p>
               )}
               {status === 'revalidate' && (

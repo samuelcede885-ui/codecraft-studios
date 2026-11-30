@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { playIntro, revealOnScroll } from './lib/motion'
 import { IS_DEMO, PRODUCTS, addBlockMessage, config, findVariant, isSample, modeInfo, type Product } from './lib/catalog'
 import { cartCount, cartReducer, loadCart, planAdd, saveCart, type AddOutcome, type CartAction } from './lib/cart'
 import { Header } from './components/Header'
@@ -52,6 +53,22 @@ export default function App() {
   const toastTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => saveCart(cart), [cart])
+
+  // Entrada: se prepara antes del primer pintado para que nada aparezca «de golpe».
+  const pageRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const root = pageRef.current
+    if (!root) return
+    const stopIntro = playIntro(root)
+    const stopReveal = revealOnScroll(
+      root,
+      '.section__head, .product-card, .how__step, .how__cta, .editorial__media, .editorial__copy, .site-footer__inner, .site-footer__note',
+    )
+    return () => {
+      stopIntro()
+      stopReveal()
+    }
+  }, [])
   useEffect(() => {
     if (modeInfo.issues.length) console.warn('[MELLOW] El modo solicitado no está disponible:', modeInfo.issues)
   }, [])
@@ -84,9 +101,13 @@ export default function App() {
   }, [])
 
   return (
-    <>
+    <div ref={pageRef} className="page">
       <a className="skip-link" href="#catalogo">Saltar al catálogo</a>
-      {IS_DEMO && <p className="demo-bar">{config.display.demoNotice}</p>}
+      {IS_DEMO && (
+        <aside className="demo-bar" aria-label="Aviso">
+          {config.display.demoNotice}
+        </aside>
+      )}
       <Header count={cartCount(cart)} onOpenCart={openCart} />
       <main id="inicio">
         <Hero products={PRODUCTS} externallyPaused={cartOpen || detail !== null} onAdd={add} onOpenDetails={setDetail} />
@@ -107,6 +128,6 @@ export default function App() {
         onDismissRestored={() => setRestoredNotice(null)}
       />
       <Toast message={toast} onOpenCart={openCart} />
-    </>
+    </div>
   )
 }

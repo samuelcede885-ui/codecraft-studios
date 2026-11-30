@@ -1,0 +1,272 @@
+/* Mellow · pieza de presentación. Escenario fijo 1080 × 1920; los controles quedan fuera. */
+@font-face {
+  font-family: 'MotionFraunces';
+  src: url('assets/fonts/fraunces-latin-soft-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'MotionDMSans';
+  src: url('assets/fonts/dm-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: block;
+}
+
+:root {
+  --burgundy: #380c1e;
+  --ivory: #fef9ee;
+  --cream: #f8eace;
+  --pistachio: #b3ba4e;
+  --plum: #4d1634;
+  --device: #2a1a20;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: #1b1416;
+  color: var(--cream);
+  font-family: 'MotionDMSans', system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------------ escenario */
+#viewport {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+}
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--ivory);
+  transform-origin: 0 0;
+  /* Sin transiciones ni animaciones CSS: todo lo controla la línea de tiempo. */
+}
+#stage *,
+#stage *::before,
+#stage *::after {
+  transition: none !important;
+  animation: none !important;
+}
+.scene,
+.layer {
+  position: absolute;
+  inset: 0;
+}
+.scene {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ tipografía */
+.title {
+  position: absolute;
+  left: 84px;
+  width: 912px;
+  font-family: 'MotionFraunces', Georgia, serif;
+  font-weight: 700;
+  font-variation-settings: 'SOFT' 100;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--burgundy);
+  text-align: center;
+}
+.title .line {
+  display: block;
+  overflow: hidden;
+  padding: 0.04em 0 0.12em; /* deja sitio a acentos y descendentes dentro de la máscara */
+  margin-bottom: -0.1em;
+}
+.title .line > span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.sub {
+  position: absolute;
+  left: 84px;
+  width: 912px;
+  text-align: center;
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--burgundy);
+}
+.sub .line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+}
+.sub .line > span {
+  display: inline-block;
+}
+.on-dark {
+  color: var(--cream);
+}
+.wordmark {
+  position: absolute;
+  left: 84px;
+  width: 912px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 46px;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em; /* compensa el tracking para centrar */
+  color: var(--burgundy);
+}
+
+/* ------------------------------------------------------------------ formas */
+.disc {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--burgundy);
+}
+.disc--cream {
+  background: var(--cream);
+}
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid var(--pistachio);
+}
+.wipe {
+  position: absolute;
+  border-radius: 50%;
+}
+
+/* ------------------------------------------------------------------ productos */
+.product {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  filter: drop-shadow(0 26px 30px rgb(56 12 30 / 0.16));
+}
+.shadow {
+  position: absolute;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(56 12 30 / 0.26), transparent);
+}
+
+/* ------------------------------------------------------------------ dispositivos */
+.laptop {
+  position: absolute;
+}
+.laptop__frame {
+  position: absolute;
+  background: var(--device);
+  border-radius: 26px 26px 10px 10px;
+  box-shadow: 0 40px 70px rgb(56 12 30 / 0.2);
+}
+.laptop__screen,
+.phone__screen {
+  position: absolute;
+  overflow: hidden;
+  background: var(--ivory);
+}
+.laptop__screen {
+  border-radius: 6px;
+}
+.laptop__screen img,
+.phone__screen img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  display: block;
+}
+.laptop__base {
+  position: absolute;
+  border-radius: 4px 4px 22px 22px;
+  background: linear-gradient(#ddd0bd, #c4b39c 70%, #a99781);
+  box-shadow: 0 18px 30px rgb(56 12 30 / 0.18);
+}
+.laptop__notch {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 140px;
+  height: 9px;
+  margin-left: -70px;
+  border-radius: 0 0 10px 10px;
+  background: #b3a28b;
+}
+.phone {
+  position: absolute;
+  background: var(--device);
+  box-shadow: 0 40px 70px rgb(56 12 30 / 0.24);
+}
+.tap {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  border: 5px solid var(--pistachio);
+  background: rgb(179 186 78 / 0.22);
+}
+
+/* ------------------------------------------------------------------ controles (fuera del encuadre) */
+#controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+  font: 500 14px/1.2 'MotionDMSans', system-ui, sans-serif;
+}
+#controls button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #6e5560;
+  border-radius: 999px;
+  background: #2a1a20;
+  color: var(--cream);
+  font: inherit;
+  cursor: pointer;
+}
+#controls button:focus-visible,
+#scrub:focus-visible {
+  outline: 3px solid var(--pistachio);
+  outline-offset: 2px;
+}
+#scrub {
+  flex: 1;
+  accent-color: var(--pistachio);
+}
+#readout {
+  min-width: 170px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#scene-label {
+  min-width: 70px;
+  color: var(--pistachio);
+}
+
+/* Modo exportación: escenario a 1:1 en la esquina, sin controles. */
+body.render {
+  background: var(--ivory);
+}
+body.render #controls {
+  display: none;
+}
+body.render #viewport {
+  margin: 0;
+  width: 1080px !important;
+  height: 1920px !important;
+}
+body.render #stage {
+  transform: none !important;
+}
+.prod {
+  position: absolute;
+}

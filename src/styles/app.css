@@ -269,7 +269,7 @@ a {
 
 .site-header {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: var(--layer-header);
   height: var(--header-height);
   background: rgb(254 249 238 / 0.92);

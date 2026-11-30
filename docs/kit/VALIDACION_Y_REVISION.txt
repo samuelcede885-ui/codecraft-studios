@@ -1,0 +1,54 @@
+MELLOW — CRITERIOS DE ACEPTACIÓN Y PROMPTS DE CORRECCIÓN
+
+PRIMERA REVISIÓN VISUAL
+- ¿Se reconoce el hero de la referencia por sus productos flotantes y arco inferior?
+- ¿La escena está protagonizada por producto real o placeholders claramente indicados?
+- ¿Hay un activo legible y vecinos con profundidad, sin taparlo?
+- ¿Se mantienen marfil, borgoña y crema?
+- ¿Las acciones comerciales se quedan quietas y accesibles?
+- ¿La portada funciona también con el movimiento detenido?
+- ¿El catálogo se encuentra sin completar un recorrido obligatorio?
+
+REVISIÓN DE USO
+- Menú, anclas y carrito tienen acciones reales.
+- Añadir dos veces la misma variante aumenta cantidad.
+- Variantes distintas producen líneas distintas.
+- Reducir/eliminar hasta cero devuelve carrito vacío.
+- La selección se conserva al cerrar y abrir, y tras recargar si procede.
+- Los datos guardados inválidos no rompen el sitio.
+- Un precio null nunca aparece como cero ni genera NaN.
+- Entrega desconocida nunca aparece como gratis.
+- El producto añadido coincide con el nombre que estaba activo.
+- La demo no abre un WhatsApp falso.
+- El modo WhatsApp no anuncia pedido confirmado.
+- El modo online no se habilita sin su integración real.
+- Cambiar de sede revalida sin borrar silenciosamente el carrito.
+- Cualquier error de destino, catálogo o imagen tiene un estado entendible.
+
+REVISIÓN MÓVIL Y ACCESO
+- 360, 390, 768, 1024 y 1440 px, además de pantalla baja.
+- Sin desplazamiento horizontal accidental.
+- Texto y CTA sin cortes ni solapamiento.
+- Scroll vertical natural dentro y fuera del carrusel.
+- Foco visible, botones accesibles y cierre con Escape.
+- Diálogos devuelven foco al disparador.
+- Movimiento reducido conserva funcionalidades.
+- Contenido utilizable si la animación falla.
+- Sin errores relevantes de consola; build ejecutado cuando el entorno lo permite.
+Solo informar como probadas las verificaciones que se ejecutaron.
+
+PROMPT DE CORRECCIÓN VISUAL
+Revisa la primera versión contra MELLOW_Referencia_Visual.png. Refuerza el elemento distintivo: productos recortados en una trayectoria con profundidad, centro dominante, vecinos inclinados, gran arco borgoña y tipografía circular. Ajusta proporciones, capas, aire y sombras. Conserva la paleta Mellow y el carrito funcional. No conviertas el hero en tarjetas ni añadas secciones de relleno. Comprueba escritorio y móvil y entrega la versión corregida.
+
+PROMPT DE CORRECCIÓN DE INTERACCIÓN
+Recorre cada botón y control y completa su comportamiento. Comprueba selección activa, variantes, añadir, cantidades, eliminar, cierre y reapertura del carrito, persistencia y datos desconocidos. Corrige enlaces sin destino, estados falsos y acciones que solo cambien visualmente. El modo demo no puede confirmar compras; WhatsApp solo prepara una solicitud y online requiere validación real. Entrega código corregido y un resumen de las comprobaciones realmente ejecutadas.
+
+PROMPT PARA SUSTITUIR ASSETS
+Sustituye los placeholders por los archivos originales que adjunto. Respeta su proporción, encuadre, etiquetas y producto real. Asocia cada imagen a su producto en assets.manifest.json. Conserva la estructura y el movimiento aprobados; ajusta únicamente escala, espacio y sombras para acomodar el ancho de cada caja. Usa el logo original sin redibujarlo.
+
+PROMPT PARA ACTIVAR PEDIDOS
+Actualiza catalog.config.json únicamente con los datos comerciales confirmados que adjunto. Configura el modo autorizado. Revisa precio, moneda, variantes, disponibilidad por sede, contacto y entrega. No publiques el sitio todavía: prepara una versión revisable y comprueba el recorrido completo. Si se usa WhatsApp, muestra exactamente lo que se enviará; si se usa pago online, conecta la integración real y documenta su validación sin exponer secretos.
+
+PROMPT DE CONTINUACIÓN
+Continúa desde los archivos que ya has creado. Termina los componentes y acciones pendientes, corrige errores y comprueba la versión antes de entregarla. Conserva las decisiones visuales aprobadas y no reinicies el proyecto.
+

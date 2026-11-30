@@ -1,0 +1,82 @@
+/* MELLOW — propuesta de tokens; no es un manual técnico oficial.
+   Colores aproximados de la captura. Las fuentes se cargan por separado.
+   Este archivo no contiene la aplicación ni sustituye la validación visual. */
+:root {
+  --mellow-burgundy: #380C1E;
+  --mellow-vanilla: #F8EACE;
+  --mellow-ivory: #FEF9EE;
+  --mellow-pistachio: #B3BA4E;
+  --mellow-midnight: #202940;
+  --mellow-plum: #4D1634;
+
+  --color-page: var(--mellow-ivory);
+  --color-surface: var(--mellow-vanilla);
+  --color-text: var(--mellow-burgundy);
+  --color-primary: var(--mellow-burgundy);
+  --color-on-primary: var(--mellow-vanilla);
+  --color-accent: var(--mellow-pistachio);
+  --color-on-accent: var(--mellow-burgundy);
+  --color-focus: var(--mellow-midnight);
+
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-body: "DM Sans Variable", "DM Sans", system-ui, sans-serif;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-lead: clamp(1.05rem, 1.4vw, 1.3rem);
+  --text-title: clamp(2rem, 4.2vw, 4.5rem);
+  --line-height-body: 1.5;
+  --line-height-title: 1.04;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  --page-gutter: clamp(1rem, 4vw, 4rem);
+  --content-max-width: 90rem;
+  --radius-small: 0.5rem;
+  --radius-panel: 1.25rem;
+  --radius-pill: 999px;
+  --control-min-size: 2.75rem;
+  --header-height: 5rem;
+
+  --motion-fast: 160ms;
+  --motion-ui: 240ms;
+  --motion-scene: 820ms;
+  --motion-float: 5s;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --hero-perspective: 1200px;
+  --product-shadow: 0 1.25rem 2rem rgb(56 12 30 / 0.14);
+
+  --layer-hero-background: 0;
+  --layer-hero-decoration: 1;
+  --layer-products: 2;
+  --layer-hero-controls: 5;
+  --layer-header: 20;
+  --layer-backdrop: 40;
+  --layer-dialog: 50;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-height: 4rem;
+    --page-gutter: 1rem;
+    --motion-scene: 600ms;
+  }
+}
+
+/* JS debe consultar también esta preferencia; cambiar tokens no basta
+   para detener timelines, flotación ni autorrotación del carrusel. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-ui: 0ms;
+    --motion-scene: 0ms;
+  }
+}
+

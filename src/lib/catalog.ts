@@ -1,0 +1,335 @@
+/**
+ * Capa de datos de MELLOW.
+ * Todo lo comercial (productos, textos, sedes, modo) sale de src/data/catalog.config.json
+ * y las imágenes de src/data/assets.manifest.json. Los componentes no deben
+ * contener datos de producto propios.
+ */
+import rawConfig from '../data/catalog.config.json'
+import rawManifest from '../data/assets.manifest.json'
+
+export type Availability = 'unknown' | 'in_stock' | 'out_of_stock' | 'preorder'
+export type Verification = 'pending' | 'verified'
+export type Visibility = 'demo_only' | 'public' | 'hidden'
+export type Mode = 'demo' | 'whatsapp' | 'online'
+
+export interface Variant {
+  id: string
+  name: string
+  priceMinor: number | null
+  availability: Availability
+  verificationStatus: Verification
+  maxQuantity: number | null
+}
+
+export interface LocationStock {
+  locationId: string
+  availability: Availability
+}
+
+export interface Product {
+  id: string
+  name: string
+  kind: 'design_placeholder' | 'commercial'
+  visibility: Visibility
+  verificationStatus: Verification
+  description: string | null
+  category: string
+  priceMinor: number | null
+  availability: Availability
+  stockByLocation: LocationStock[]
+  imageAssetId: string | null
+  imageStatus?: string
+  variants: Variant[]
+  portionCount: number | null
+  ingredients: string | null
+  allergens: string | null
+  storageInstructions: string | null
+  maxQuantity: number | null
+  requiresVariantSelection: boolean
+}
+
+export interface StoreLocation {
+  id: string
+  name: string
+  whatsappNumber?: string | null
+}
+
+export interface CatalogConfig {
+  mode: string
+  brand: { name: string; instagramUrl: string | null; taglineObserved: string | null; logoAssetId: string | null }
+  catalogStatus: Verification
+  currency: string | null
+  currencyMinorUnitDigits: number | null
+  whatsappNumber: string | null
+  online: { provider: string | null; serverConfigured: boolean; verificationConfigured: boolean }
+  locations: StoreLocation[]
+  delivery: {
+    status: string
+    modes: string[]
+    coverage: string | null
+    feeMinor: number | null
+    feeStatus: string
+    estimatedTime: string | null
+  }
+  display: {
+    demoNotice: string
+    unknownPriceText: string
+    unknownAvailabilityText: string
+    unknownDeliveryText: string
+    demoProductLimit: number
+    demoQuantityMax: number
+  }
+  hero: {
+    title: string
+    subtitle: string
+    primaryCta: string
+    arcText: string
+    desktopAutoplay: boolean
+    mobileAutoplay: boolean
+    showPauseWhenAmbientMotion: boolean
+  }
+  products: Product[]
+  editorial: { title: string; body: string | null; imageAssetId: string | null; publishWhenAssetsApproved: boolean }
+  faq: { question: string; answer: string }[]
+  contacts: { email: string | null; phone: string | null; addresses: string[] }
+  policies: Record<string, string | null>
+}
+
+export interface ProductionAsset {
+  id: string
+  expectedPath: string
+  actualPath: string | null
+  status: string
+  format?: string
+}
+
+export interface AssetManifest {
+  productionAssets: ProductionAsset[]
+}
+
+export const config = rawConfig as unknown as CatalogConfig
+export const manifest = rawManifest as unknown as AssetManifest
+
+/* ---------------------------------------------------------------- imágenes */
+
+export interface ResolvedAsset {
+  id: string | null
+  /** URL utilizable o null si el recurso no está listo. */
+  src: string | null
+  /** Ruta esperada (solo documentación; nunca se usa como src). */
+  expectedPath: string | null
+}
+
+/** Regla del contrato: solo actualPath con status "ready". expectedPath jamás es un src. */
+export function resolveAsset(assetId: string | null, m: AssetManifest = manifest): ResolvedAsset {
+  if (!assetId) return { id: null, src: null, expectedPath: null }
+  const asset = m.productionAssets.find((a) => a.id === assetId)
+  if (!asset) return { id: assetId, src: null, expectedPath: null }
+  const ready = asset.status === 'ready' && typeof asset.actualPath === 'string' && asset.actualPath.length > 0
+  return { id: assetId, src: ready ? asset.actualPath : null, expectedPath: asset.expectedPath ?? null }
+}
+
+/* ------------------------------------------------------------------- modo */
+
+export interface ModeResolution {
+  requested: string
+  effective: Mode
+  /** Motivos por los que el modo solicitado no pudo activarse. */
+  issues: string[]
+}
+
+/** Teléfono internacional: "+" y 8–15 dígitos, primer dígito distinto de 0. Se aceptan espacios y guiones. */
+export function normalizePhone(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('+')) return null
+  const digits = trimmed.slice(1).replace(/[\s-]/g, '')
+  return /^[1-9]\d{7,14}$/.test(digits) ? digits : null
+}
+
+const ORDERABLE_AVAILABILITY: Availability[] = ['in_stock', 'preorder']
+
+function hasVerifiedCurrency(cfg: CatalogConfig) {
+  return typeof cfg.currency === 'string' && /^[A-Z]{3}$/.test(cfg.currency) && Number.isInteger(cfg.currencyMinorUnitDigits)
+}
+
+/** Un artículo es pedible en operación real solo con precio, moneda y disponibilidad confirmados. */
+export function isCommerciallyOrderable(product: Product, variant: Variant | null, cfg: CatalogConfig = config) {
+  if (product.kind !== 'commercial' || product.visibility !== 'public' || product.verificationStatus !== 'verified') return false
+  if (!hasVerifiedCurrency(cfg)) return false
+  if (variant) {
+    return (
+      variant.verificationStatus === 'verified' &&
+      Number.isInteger(variant.priceMinor) &&
+      ORDERABLE_AVAILABILITY.includes(variant.availability)
+    )
+  }
+  if (product.requiresVariantSelection) return false
+  return Number.isInteger(product.priceMinor) && ORDERABLE_AVAILABILITY.includes(product.availability)
+}
+
+function hasOrderableCommercialProduct(cfg: CatalogConfig) {
+  return cfg.products.some((p) =>
+    p.variants.length ? p.variants.some((v) => isCommerciallyOrderable(p, v, cfg)) : isCommerciallyOrderable(p, null, cfg),
+  )
+}
+
+export function resolveMode(cfg: CatalogConfig = config): ModeResolution {
+  const requested = cfg.mode
+  const issues: string[] = []
+  if (requested === 'whatsapp') {
+    if (cfg.catalogStatus !== 'verified') issues.push('catalogStatus no es "verified".')
+    const hasPhone = normalizePhone(cfg.whatsappNumber) || cfg.locations.some((l) => normalizePhone(l.whatsappNumber))
+    if (!hasPhone) issues.push('No hay un número de WhatsApp válido con código de país.')
+    if (!hasVerifiedCurrency(cfg)) issues.push('Falta moneda confirmada.')
+    if (!hasOrderableCommercialProduct(cfg)) issues.push('No hay productos comerciales, públicos y verificados con precio y disponibilidad confirmados.')
+    return { requested, effective: issues.length ? 'demo' : 'whatsapp', issues }
+  }
+  if (requested === 'online') {
+    // No existe integración de pago en este proyecto: el modo online nunca se activa desde el frontend.
+    issues.push('El pago online requiere proveedor, servidor y verificación reales; esta versión no incluye esa integración.')
+    return { requested, effective: 'demo', issues }
+  }
+  if (requested !== 'demo') issues.push(`Modo desconocido "${requested}".`)
+  return { requested, effective: 'demo', issues }
+}
+
+export const modeInfo = resolveMode(config)
+export const MODE: Mode = modeInfo.effective
+export const IS_DEMO = MODE === 'demo'
+
+/** Productos visibles: en demo se muestran muestras; en operación real solo públicos, comerciales y verificados. */
+export function visibleProducts(cfg: CatalogConfig = config, mode: Mode = MODE): Product[] {
+  if (mode === 'demo') {
+    return cfg.products.filter((p) => p.visibility !== 'hidden').slice(0, Math.max(1, cfg.display.demoProductLimit))
+  }
+  return cfg.products.filter((p) => p.visibility === 'public' && p.kind === 'commercial' && p.verificationStatus === 'verified')
+}
+
+export const PRODUCTS = visibleProducts()
+
+/* ---------------------------------------------------------- precios/estado */
+
+/** Precio efectivo: el de la variante si hay variante (precio completo, no suma); null = desconocido. */
+export function effectivePriceMinor(product: Product, variant: Variant | null): number | null {
+  const value = variant ? variant.priceMinor : product.priceMinor
+  return Number.isInteger(value) ? (value as number) : null
+}
+
+export function formatMinor(minor: number | null, cfg: CatalogConfig = config): string {
+  if (minor === null || !hasVerifiedCurrency(cfg)) return cfg.display.unknownPriceText
+  const digits = cfg.currencyMinorUnitDigits as number
+  try {
+    return new Intl.NumberFormat('es-VE', {
+      style: 'currency',
+      currency: cfg.currency as string,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(minor / 10 ** digits)
+  } catch {
+    return cfg.display.unknownPriceText
+  }
+}
+
+/** Texto de precio para una tarjeta: rango solo si todos los precios son conocidos. */
+export function productPriceLabel(product: Product, cfg: CatalogConfig = config): string {
+  if (!product.variants.length) return formatMinor(effectivePriceMinor(product, null), cfg)
+  const prices = product.variants.map((v) => effectivePriceMinor(product, v))
+  if (prices.some((p) => p === null)) return cfg.display.unknownPriceText
+  const known = prices as number[]
+  const min = Math.min(...known)
+  const max = Math.max(...known)
+  return min === max ? formatMinor(min, cfg) : `${formatMinor(min, cfg)} – ${formatMinor(max, cfg)}`
+}
+
+export function availabilityLabel(a: Availability, cfg: CatalogConfig = config): string {
+  switch (a) {
+    case 'in_stock':
+      return 'Disponible'
+    case 'out_of_stock':
+      return 'Agotado'
+    case 'preorder':
+      return 'Por encargo'
+    default:
+      return cfg.display.unknownAvailabilityText
+  }
+}
+
+export function productAvailability(product: Product): Availability {
+  if (!product.variants.length) return product.availability
+  const list = product.variants.map((v) => v.availability)
+  if (list.includes('in_stock')) return 'in_stock'
+  if (list.includes('preorder')) return 'preorder'
+  if (list.every((a) => a === 'out_of_stock')) return 'out_of_stock'
+  return 'unknown'
+}
+
+export function presentationLabel(product: Product): string {
+  if (!product.variants.length) return 'Presentación única'
+  const n = product.variants.length
+  return IS_DEMO ? `${n} presentaciones de muestra` : `${n} presentaciones`
+}
+
+/** Se puede añadir al carrito según el modo. En demo, todo lo que no esté agotado (son muestras). */
+export function canAdd(product: Product, variant: Variant | null, mode: Mode = MODE): boolean {
+  if (product.requiresVariantSelection && !variant) return false
+  if (mode === 'demo') {
+    const a = variant ? variant.availability : product.availability
+    return a !== 'out_of_stock'
+  }
+  return isCommerciallyOrderable(product, variant)
+}
+
+/** Límite de cantidad: demoQuantityMax solo en demo; en operación, el límite confirmado. */
+export const REAL_QUANTITY_SANITY_MAX = 99
+export function maxQuantityFor(product: Product, variant: Variant | null, mode: Mode = MODE, cfg: CatalogConfig = config) {
+  if (mode === 'demo') return Math.max(1, cfg.display.demoQuantityMax)
+  const confirmed = variant?.maxQuantity ?? product.maxQuantity
+  return Number.isInteger(confirmed) && (confirmed as number) > 0 ? (confirmed as number) : REAL_QUANTITY_SANITY_MAX
+}
+
+export function findProduct(id: string) {
+  return PRODUCTS.find((p) => p.id === id) ?? null
+}
+
+export function findVariant(product: Product, variantId: string | null) {
+  if (!variantId) return null
+  return product.variants.find((v) => v.id === variantId) ?? null
+}
+
+/* --------------------------------------------------------------- WhatsApp */
+
+export interface OrderLineSummary {
+  name: string
+  variantName: string | null
+  quantity: number
+  lineMinor: number | null
+}
+
+export function buildWhatsAppMessage(
+  lines: OrderLineSummary[],
+  opts: { locationName?: string | null; deliveryMode?: string | null; note?: string | null },
+  cfg: CatalogConfig = config,
+): string {
+  const out: string[] = [`Hola ${cfg.brand.name}, quiero solicitar este pedido:`, '']
+  for (const l of lines) {
+    const variant = l.variantName ? ` (${l.variantName})` : ''
+    out.push(`• ${l.quantity} × ${l.name}${variant} — ${formatMinor(l.lineMinor, cfg)}`)
+  }
+  out.push('')
+  const allKnown = lines.every((l) => l.lineMinor !== null)
+  const subtotal = allKnown ? lines.reduce((s, l) => s + (l.lineMinor as number), 0) : null
+  out.push(`Subtotal conocido: ${subtotal === null ? cfg.display.unknownPriceText : formatMinor(subtotal, cfg)}`)
+  if (opts.locationName) out.push(`Sede: ${opts.locationName}`)
+  if (opts.deliveryMode) out.push(`Modalidad: ${opts.deliveryMode}`)
+  if (cfg.delivery.feeStatus !== 'confirmed') out.push(cfg.display.unknownDeliveryText + '.')
+  if (opts.note?.trim()) out.push(`Nota: ${opts.note.trim()}`)
+  out.push('', 'Quedo atento/a a la confirmación.')
+  return out.join('\n')
+}
+
+export function buildWhatsAppUrl(phone: string | null | undefined, message: string): string | null {
+  const digits = normalizePhone(phone)
+  if (!digits) return null
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
+}

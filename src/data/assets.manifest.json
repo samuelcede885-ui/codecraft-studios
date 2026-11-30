@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "note": "Este inventario distingue referencias incluidas de recursos comerciales pendientes. expectedPath es un destino propuesto, no un archivo existente.",
+  "references": [
+    {
+      "id": "motion-board",
+      "path": "REFERENCIAS/MELLOW_Referencia_Visual.png",
+      "included": true,
+      "usage": "reference_only",
+      "source": "Video aportado por el usuario"
+    },
+    {
+      "id": "instagram-capture",
+      "path": "REFERENCIAS/MELLOW_Instagram_Referencia.png",
+      "included": true,
+      "usage": "reference_only",
+      "source": "Captura aportada por el usuario"
+    }
+  ],
+  "productionAssets": [
+    {
+      "id": "logo-primary",
+      "expectedPath": "public/assets/brand/mellow-logo.svg",
+      "actualPath": null,
+      "status": "missing",
+      "format": "SVG preferred",
+      "requiredFor": "Producción con identidad original"
+    },
+    {
+      "id": "logo-mark",
+      "expectedPath": "public/assets/brand/mellow-mark.svg",
+      "actualPath": null,
+      "status": "missing",
+      "format": "SVG preferred",
+      "requiredFor": "Favicon e isotipo opcional"
+    },
+    {
+      "id": "product-01-hero",
+      "expectedPath": "public/assets/products/product-01-hero.webp",
+      "actualPath": null,
+      "status": "missing",
+      "format": "WebP or PNG with alpha",
+      "suggestedSourceCanvas": "1400–1800 px square",
+      "commercialProductId": null,
+      "requiredFor": "Hero de producto real"
+    },
+    {
+      "id": "product-02-hero",
+      "expectedPath": "public/assets/products/product-02-hero.webp",
+      "actualPath": null,
+      "status": "missing",
+      "format": "WebP or PNG with alpha",
+      "suggestedSourceCanvas": "1400–1800 px square",
+      "commercialProductId": null,
+      "requiredFor": "Hero de producto real"
+    },
+    {
+      "id": "product-03-hero",
+      "expectedPath": "public/assets/products/product-03-hero.webp",
+      "actualPath": null,
+      "status": "missing",
+      "format": "WebP or PNG with alpha",
+      "suggestedSourceCanvas": "1400–1800 px square",
+      "commercialProductId": null,
+      "requiredFor": "Hero de producto real"
+    },
+    {
+      "id": "product-04-hero",
+      "expectedPath": "public/assets/products/product-04-hero.webp",
+      "actualPath": null,
+      "status": "missing",
+      "format": "WebP or PNG with alpha",
+      "suggestedSourceCanvas": "1400–1800 px square",
+      "commercialProductId": null,
+      "requiredFor": "Hero de producto real"
+    },
+    {
+      "id": "product-05-hero",
+      "expectedPath": "public/assets/products/product-05-hero.webp",
+      "actualPath": null,
+      "status": "missing",
+      "format": "WebP or PNG with alpha",
+      "suggestedSourceCanvas": "1400–1800 px square",
+      "commercialProductId": null,
+      "requiredFor": "Hero de producto real"
+    },
+    {
+      "id": "editorial-texture",
+      "expectedPath": "public/assets/editorial/texture.webp",
+      "actualPath": null,
+      "status": "missing",
+      "suggestedSize": "1600 × 1000 px",
+      "requiredFor": "Sección editorial opcional"
+    },
+    {
+      "id": "editorial-packaging",
+      "expectedPath": "public/assets/editorial/packaging.webp",
+      "actualPath": null,
+      "status": "missing",
+      "suggestedSize": "1400 × 1400 px",
+      "requiredFor": "Fotografía de empaque opcional"
+    },
+    {
+      "id": "og-image",
+      "expectedPath": "public/assets/brand/og-mellow.jpg",
+      "actualPath": null,
+      "status": "not_created",
+      "suggestedSize": "1200 × 630 px",
+      "requiredFor": "Compartir cuando haya logo y foto aprobados"
+    }
+  ],
+  "fontProposals": [
+    {
+      "family": "Fraunces",
+      "role": "Titulares propuestos",
+      "officialBrandFont": false,
+      "included": false,
+      "sourceUrl": "https://fonts.google.com/specimen/Fraunces",
+      "projectUrl": "https://github.com/undercasetype/Fraunces"
+    },
+    {
+      "family": "DM Sans",
+      "role": "Texto e interfaz propuestos",
+      "officialBrandFont": false,
+      "included": false,
+      "sourceUrl": "https://fonts.google.com/specimen/DM+Sans"
+    }
+  ],
+  "assetPathContract": {
+    "expectedPath": "Proposed project-relative source destination; not a file that exists.",
+    "actualPath": "Served browser URL, populated only after providing and validating the real asset; e.g. /assets/brand/mellow-logo.svg.",
+    "usableStatus": "ready",
+    "missingStatuses": [
+      "missing",
+      "not_created"
+    ],
+    "referencePath": "Paths under references refer to included kit files; they are not storefront product assets."
+  }
+}

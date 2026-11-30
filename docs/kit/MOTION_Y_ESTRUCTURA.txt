@@ -1,0 +1,78 @@
+MELLOW — LECTURA DEL VIDEO Y ESPECIFICACIÓN DEL MOVIMIENTO
+
+FUENTE
+ScreenRecording_11-30-2026 10-55-34_1.mp4, aportado por el usuario.
+Duración aproximada: 12,94 s. Resolución: 512 × 1108 px, 30 fotogramas/s.
+Es una grabación de TikTok de una laptop que muestra una web. La perspectiva oblicua y la resolución limitan el detalle observable.
+
+QUÉ SE VE
+Hero con tarros recortados flotantes sobre fondo claro; logo centrado; controles mínimos; gran disco borgoña abajo; tipografía siguiendo un arco; productos que intercambian posición, escala e inclinación. No se ve una tienda completa.
+
+CRONOLOGÍA ORIENTATIVA
+0,5–1,3 s: producto violeta cerca del centro; naranja a la izquierda.
+1,3–2,8 s: desplazamiento horizontal; entran otros colores/productos.
+2,8–4,6 s: producto verde dominante; rojo a la izquierda y azul entrando.
+4,6–6,4 s: la sucesión desplaza el azul y acerca un producto naranja.
+6,4–8,5 s: nuevas variantes pasan por el centro; el escenario se mantiene.
+8,5–10,4 s: productos verdes ocupan la zona protagonista.
+10,4–12,9 s: reaparecen naranja y violeta.
+
+No se pudo confirmar si el movimiento original se activa por arrastre, trackpad, scroll o autorrotación. Esta especificación elige gestos horizontales, controles visibles y autorrotación opcional. No se afirma que esa sea la implementación original.
+
+ANATOMÍA PROPUESTA PARA MELLOW
+Cabecera compacta:
+  Catálogo / logo centrado / carrito.
+Hero:
+  Fondo marfil.
+  Productos superpuestos con profundidad aparente.
+  Disco borgoña inferior y texto circular.
+  Bloque estable con nombre y acción.
+  Control de carrusel y acción de ir al catálogo.
+Catálogo:
+  Fotos, nombres, variantes y acciones.
+Ficha:
+  Panel de información y variantes cuando sea necesario.
+Carrito:
+  Edición y preparación del pedido.
+Editorial, cómo pedir y pie:
+  Solo información real o copy de propuesta sin claims comerciales.
+
+POSICIONES INICIALES ORIENTATIVAS
+Orden de capas: fondo → disco → texto circular → productos laterales → activo → interfaz.
+Activo: x = 0, escala = 1, giro Z aproximado = 0.
+Vecino izquierdo: x relativo = -0,65 a -0,85 anchos de producto; escala 0,72–0,82; giro negativo.
+Vecino derecho: x relativo = +0,65 a +0,85 anchos de producto; escala 0,72–0,82; giro positivo.
+Extremos: pequeños y parcialmente recortados, solo si hay espacio.
+Separar el transform de posición del transform de flotación en wrappers distintos evita que se sobrescriban.
+Las cajas son más anchas que los tarros de referencia: ajustar distancias para no tapar el producto activo ni crear colisiones.
+
+MÓVIL
+Un protagonista completo y dos vecinos parciales.
+Mantener CTA y nombre en una zona estable.
+El arco puede ocupar una mayor proporción del ancho y menos altura.
+Sin cursor personalizado.
+Arrastre horizontal dentro de la escena; scroll vertical libre.
+No autorrotar por defecto. Movimiento ambiental muy leve o desactivado por rendimiento/preferencia.
+
+CONTROL Y ACCESIBILIDAD
+Anterior/siguiente como botones reales; nombres accesibles.
+Pausa visible si hay movimiento automático.
+Al recibir foco/interacción, detener cambios automáticos; no reanudarlos contra la intención del usuario.
+Movimiento reducido: escena estática con selección funcional.
+No anunciar cambios decorativos continuamente mediante aria-live.
+El carrito y las fichas manejan foco, Escape y retorno al disparador.
+
+IMPLEMENTACIÓN
+React + TypeScript + Vite + CSS + GSAP como propuesta.
+SVG textPath para tipografía circular.
+CSS transforms para posición, escala y giro.
+GSAP matchMedia o mecanismos equivalentes para tamaños y movimiento reducido.
+Animation frame/temporizadores no deben cambiar el estado React en cada fotograma.
+Parar el trabajo fuera de pantalla y limpiar al desmontar.
+El proyecto debe reservar dimensiones para evitar saltos al cargar imágenes.
+No se requiere Three.js, un archivo GLB ni reconstruir los tarros en 3D.
+
+REFERENCIAS DE ESTE PAQUETE
+La hoja visual reúne recortes de la zona del producto. Son referencias parciales de composición y progresión, no recursos para publicar en la web.
+No usar textos o marcas de los tarros como contenido de Mellow.
+

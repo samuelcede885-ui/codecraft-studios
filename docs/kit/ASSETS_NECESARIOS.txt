@@ -1,0 +1,71 @@
+MELLOW — RECURSOS PARA PRODUCCIÓN
+
+PARA AVANZAR HOY
+El kit permite iniciar estructura, estilo, animación, catálogo y carrito en modo demostración. Para que la escena parezca una web real de Mellow, los recursos más importantes son el logo y las fotos autorizadas de sus productos.
+
+1. LOGOTIPO
+- Archivo vectorial SVG preferido; alternativa PNG de alta resolución con fondo transparente.
+- Versiones sobre fondo claro y borgoña si existen.
+- Isotipo “m” independiente si la marca lo tiene.
+- Conservar proporciones, colores y espacio libre del original.
+- No vectorizar un avatar pequeño como si fuera un original aprobado.
+
+2. PRODUCTOS DEL HERO
+- De 3 a 5 productos o presentaciones reales; pueden ser menos si el catálogo es menor.
+- PNG o WebP con canal alfa.
+- Como punto de partida: lienzo cuadrado de 1.400–1.800 px por lado.
+- Producto completo; sin cortar esquinas, tapa ni base.
+- Encuadre y perspectiva de tres cuartos consistente, o frontal si esa es la sesión disponible.
+- Iluminación coherente entre todos.
+- Espacio transparente alrededor para giros suaves.
+- Optimizar para web después de revisar nitidez; objetivo inicial de unos 150–350 KB por recorte cuando la imagen lo permita, no un límite que degrade el producto.
+- Nunca deformar una caja para que quepa en el diseño.
+
+Nombres esperados tras verificar los productos:
+product-01-hero.webp
+product-02-hero.webp
+product-03-hero.webp
+product-04-hero.webp
+product-05-hero.webp
+
+3. CATÁLOGO
+- Una foto por producto, cuadrada o vertical 4:5.
+- Recortes uniformes y producto reconocible.
+- Fotos de detalle y empaque opcionales.
+- Hasta disponer de las fotos, usar placeholders declarados; no presentar imágenes generadas o stock como producto real.
+
+4. EDITORIAL
+- Una imagen de textura o cucharada: horizontal, alrededor de 1.600 × 1.000 px.
+- Una imagen del empaque real: alrededor de 1.400 × 1.400 px.
+- Variante móvil del recorte si el encuadre requiere cambiar.
+No obligatorias para iniciar; se pueden omitir secciones si faltan.
+
+5. FAVICON Y COMPARTIR
+- Favicon derivado del isotipo original.
+- Imagen social de 1.200 × 630 px con logo y foto aprobada.
+- No usar datos de contacto o promociones no confirmadas.
+Estos archivos se crearán cuando se reciban los originales.
+
+6. DATOS DE PRODUCTO
+Por cada producto:
+- Identificador interno y nombre comercial.
+- Descripción aprobada.
+- Presentaciones/variantes y sus precios.
+- Moneda.
+- Porciones si la marca las comunica.
+- Disponibilidad por sede y límites de cantidad.
+- Ingredientes, alérgenos y conservación, si se van a publicar.
+- Imágenes que corresponden exactamente a esa presentación.
+
+7. OPERACIÓN
+- Sedes activas, cobertura y horarios.
+- Número de pedidos con código de país, por sede si aplica.
+- Recogida/entrega, zonas, tarifa o regla de confirmación.
+- Tiempo y anticipación de pedido.
+- Métodos reales de pago.
+- Políticas comerciales aprobadas.
+- Dominio deseado y responsable de actualizar catálogo.
+
+IMPORTANTE
+Los filenames y medidas de este archivo son una especificación de producción. Los logos, fotos, fuentes comerciales y datos pendientes NO están incluidos en el kit. assets.manifest.json identifica expresamente su estado.
+

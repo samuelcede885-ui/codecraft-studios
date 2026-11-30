@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "project": "MELLOW — propuesta web",
+  "mode": "demo",
+  "brand": {
+    "name": "MELLOW",
+    "instagramUrl": "https://www.instagram.com/mellow.vzla/",
+    "taglineObserved": "Handmade. Born in LA.",
+    "logoAssetId": "logo-primary",
+    "officialTypeface": null
+  },
+  "provenance": {
+    "brandSource": "REFERENCIAS/MELLOW_Instagram_Referencia.png",
+    "brandSourceStatus": "user_provided_capture",
+    "paletteStatus": "approximate_screen_samples",
+    "currentOperationsStatus": "pending",
+    "locationsObservedInCapture": [
+      "Caracas",
+      "Barquisimeto",
+      "Maracaibo"
+    ],
+    "observedListMayBeIncomplete": true,
+    "unverifiedFlavorReferences": [
+      "Chocolate",
+      "Magnolia",
+      "Tiramisú",
+      "Pavlova",
+      "Lemon Pie"
+    ],
+    "flavorReferencesAreNotPublishedProducts": true
+  },
+  "catalogStatus": "pending",
+  "currency": null,
+  "currencyMinorUnitDigits": null,
+  "whatsappNumber": null,
+  "online": {
+    "provider": null,
+    "serverConfigured": false,
+    "verificationConfigured": false
+  },
+  "locations": [],
+  "delivery": {
+    "status": "pending",
+    "modes": [],
+    "coverage": null,
+    "feeMinor": null,
+    "feeStatus": "unknown",
+    "estimatedTime": null
+  },
+  "display": {
+    "demoNotice": "Vista de demostración · pedidos desactivados",
+    "unknownPriceText": "Por confirmar",
+    "unknownAvailabilityText": "Disponibilidad por confirmar",
+    "unknownDeliveryText": "Entrega y total final por confirmar",
+    "demoProductLimit": 5,
+    "demoQuantityMax": 10
+  },
+  "hero": {
+    "title": "Tu próximo antojo.",
+    "subtitle": "Elige tu Cake Box y prepara tu pedido.",
+    "primaryCta": "Elegir mi Cake Box",
+    "arcText": "MELLOW · CAKE BOXES · MELLOW",
+    "desktopAutoplay": false,
+    "mobileAutoplay": false,
+    "showPauseWhenAmbientMotion": true
+  },
+  "products": [
+    {
+      "id": "demo-cakebox-01",
+      "name": "Cake Box 01",
+      "kind": "design_placeholder",
+      "visibility": "demo_only",
+      "verificationStatus": "pending",
+      "description": "Muestra de diseño. El producto comercial está pendiente de confirmar.",
+      "category": "cake-box",
+      "priceMinor": null,
+      "availability": "unknown",
+      "stockByLocation": [],
+      "imageAssetId": "product-01-hero",
+      "imageStatus": "missing",
+      "variants": [
+        {
+          "id": "sample-a",
+          "name": "Presentación de muestra A",
+          "priceMinor": null,
+          "availability": "unknown",
+          "verificationStatus": "pending",
+          "maxQuantity": null
+        },
+        {
+          "id": "sample-b",
+          "name": "Presentación de muestra B",
+          "priceMinor": null,
+          "availability": "unknown",
+          "verificationStatus": "pending",
+          "maxQuantity": null
+        }
+      ],
+      "portionCount": null,
+      "ingredients": null,
+      "allergens": null,
+      "storageInstructions": null,
+      "maxQuantity": null,
+      "requiresVariantSelection": true
+    },
+    {
+      "id": "demo-cakebox-02",
+      "name": "Cake Box 02",
+      "kind": "design_placeholder",
+      "visibility": "demo_only",
+      "verificationStatus": "pending",
+      "description": "Muestra de diseño. El producto comercial está pendiente de confirmar.",
+      "category": "cake-box",
+      "priceMinor": null,
+      "availability": "unknown",
+      "stockByLocation": [],
+      "imageAssetId": "product-02-hero",
+      "imageStatus": "missing",
+      "variants": [],
+      "portionCount": null,
+      "ingredients": null,
+      "allergens": null,
+      "storageInstructions": null,
+      "maxQuantity": null,
+      "requiresVariantSelection": false
+    },
+    {
+      "id": "demo-cakebox-03",
+      "name": "Cake Box 03",
+      "kind": "design_placeholder",
+      "visibility": "demo_only",
+      "verificationStatus": "pending",
+      "description": "Muestra de diseño. El producto comercial está pendiente de confirmar.",
+      "category": "cake-box",
+      "priceMinor": null,
+      "availability": "unknown",
+      "stockByLocation": [],
+      "imageAssetId": "product-03-hero",
+      "imageStatus": "missing",
+      "variants": [],
+      "portionCount": null,
+      "ingredients": null,
+      "allergens": null,
+      "storageInstructions": null,
+      "maxQuantity": null,
+      "requiresVariantSelection": false
+    },
+    {
+      "id": "demo-cakebox-04",
+      "name": "Cake Box 04",
+      "kind": "design_placeholder",
+      "visibility": "demo_only",
+      "verificationStatus": "pending",
+      "description": "Muestra de diseño. El producto comercial está pendiente de confirmar.",
+      "category": "cake-box",
+      "priceMinor": null,
+      "availability": "unknown",
+      "stockByLocation": [],
+      "imageAssetId": "product-04-hero",
+      "imageStatus": "missing",
+      "variants": [],
+      "portionCount": null,
+      "ingredients": null,
+      "allergens": null,
+      "storageInstructions": null,
+      "maxQuantity": null,
+      "requiresVariantSelection": false
+    },
+    {
+      "id": "demo-cakebox-05",
+      "name": "Cake Box 05",
+      "kind": "design_placeholder",
+      "visibility": "demo_only",
+      "verificationStatus": "pending",
+      "description": "Muestra de diseño. El producto comercial está pendiente de confirmar.",
+      "category": "cake-box",
+      "priceMinor": null,
+      "availability": "unknown",
+      "stockByLocation": [],
+      "imageAssetId": "product-05-hero",
+      "imageStatus": "missing",
+      "variants": [],
+      "portionCount": null,
+      "ingredients": null,
+      "allergens": null,
+      "storageInstructions": null,
+      "maxQuantity": null,
+      "requiresVariantSelection": false
+    }
+  ],
+  "editorial": {
+    "title": "Un momento Mellow.",
+    "body": null,
+    "imageAssetId": "editorial-texture",
+    "publishWhenAssetsApproved": true
+  },
+  "faq": [],
+  "contacts": {
+    "email": null,
+    "phone": null,
+    "addresses": []
+  },
+  "policies": {
+    "delivery": null,
+    "returns": null,
+    "privacy": null,
+    "terms": null
+  },
+  "rules": [
+    "null significa desconocido; no es cero, gratis ni agotado.",
+    "Los productos demo_only solo se muestran en modo demo.",
+    "Cambiar mode requiere validar los datos del modo objetivo.",
+    "No publicar referencias de sabores como catálogo confirmado.",
+    "No combinar monedas en un total.",
+    "Los precios y stock se revalidan con el catálogo; un cobro online los valida en servidor.",
+    "No persistir datos personales de entrega en localStorage por defecto.",
+    "Un enlace a WhatsApp no confirma envío ni aceptación del pedido."
+  ],
+  "dataContract": {
+    "catalogStatus": [
+      "pending",
+      "verified"
+    ],
+    "verificationStatus": [
+      "pending",
+      "verified"
+    ],
+    "visibility": [
+      "demo_only",
+      "public",
+      "hidden"
+    ],
+    "productKind": [
+      "design_placeholder",
+      "commercial"
+    ],
+    "availability": [
+      "unknown",
+      "in_stock",
+      "out_of_stock",
+      "preorder"
+    ],
+    "variantFields": {
+      "id": "stable string unique within product",
+      "name": "display label",
+      "priceMinor": "integer amount in configured minor units, or null if unknown",
+      "availability": "availability enum",
+      "verificationStatus": "pending or verified",
+      "maxQuantity": "positive integer confirmed by business, or null if unknown"
+    },
+    "variantPriceRule": "When a variant is selected, use its full priceMinor; do not add it to product.priceMinor. null remains unknown and must not fall back to zero.",
+    "quantityRule": "demoQuantityMax only applies in demo. Commercial limits come from confirmed product/variant rules and verified stock.",
+    "imageRule": "Resolve imageAssetId in assets.manifest.json; use actualPath only when status is ready. expectedPath is documentation, never a fallback src.",
+    "whatsappActivation": "mode whatsapp requires catalogStatus verified, valid configured phone and at least one public commercial verified product. Each orderable item must have verified currency, price and availability. Exclude demo_only products."
+  }
+}

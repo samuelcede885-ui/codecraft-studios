@@ -1,0 +1,191 @@
+# MELLOW — PROMPT MAESTRO PARA CLAUDE
+Fecha: 30 de noviembre de 2026
+Objetivo: construir una web para Mellow Venezuela inspirada en la referencia visual adjunta.
+
+Actúa como director de arte, diseñador de comercio electrónico y desarrollador frontend senior. Construye una web completa, adaptable y funcional para Mellow, con especial cuidado del hero animado. Trabaja con los archivos de este paquete y produce una primera versión que pueda abrir, usar y revisar. Resuelve decisiones de implementación razonables y continúa hasta completar esa versión.
+
+## 1. Qué debes construir y cómo trabajar
+
+Crea una experiencia editorial de pastelería con un expositor de Cake Boxes flotantes y un recorrido corto hacia el pedido. La prioridad visual es la composición del video; la prioridad funcional es que el visitante pueda elegir un producto y preparar su pedido con facilidad.
+
+Si puedes trabajar con archivos y terminal, crea el proyecto con React, TypeScript, Vite, CSS y GSAP. Adáptate al proyecto existente si ya hay uno. Usa un solo sistema principal de animación. Si el entorno solo admite una vista previa o un artefacto, entrega una versión funcional compatible con ese entorno, con CSS y JavaScript nativos si hace falta, sin imports que no puedan resolverse. Explica brevemente qué formato entregaste.
+
+Antes de implementar, revisa las referencias y los archivos de configuración. Luego trabaja en este orden: estructura y composición, movimiento, catálogo y carrito, adaptación móvil y verificación. No sustituyas el trabajo por un plan. No declares comprobaciones que no hayas podido ejecutar.
+
+## 2. Interpretación precisa de la referencia
+
+El video dura aproximadamente 13 segundos y muestra una laptop con un hero de productos. La web visible tiene:
+- Fondo muy claro y amplio espacio libre.
+- Logotipo pequeño y centrado arriba.
+- Controles discretos en los extremos de la cabecera.
+- Productos aislados del fondo, suspendidos a distintas alturas.
+- Un producto protagonista grande y nítido y dos vecinos más pequeños e inclinados; aparecen fragmentos de otros en los bordes.
+- Desplazamiento horizontal con trayectoria curva, cambios de escala, rotación y profundidad.
+- Un gran disco borgoña que emerge desde la parte inferior del escenario.
+- Letras grandes que siguen un arco sobre ese disco.
+- Una pequeña indicación para seguir explorando.
+
+Traslada esa composición a Mellow. Sustituye los tarros de la referencia por fotografías autorizadas de sus Cake Boxes. El video solo muestra el hero: el catálogo, las fichas, el carrito y las preguntas frecuentes descritos aquí son la propuesta para completar esta web.
+
+La laptop, el teclado, la mano, el reflejo, TikTok, los contadores, la notificación, el título “Websites in 2026” y el símbolo de Claude son parte de la grabación. Exclúyelos del diseño. La perspectiva física de la pantalla tampoco debe trasladarse a toda la web. No atribuyas un motor 3D o un disparador de scroll a la referencia: el video no los demuestra.
+
+## 3. Identidad de Mellow
+
+Nombre: MELLOW.
+Perfil de referencia aportado: https://www.instagram.com/mellow.vzla/
+Frase visible en la captura: “Handmade. Born in LA.”
+
+Dirección propuesta: pastelería artesanal, cálida, editorial, apetecible y retro contemporánea, con mucho espacio libre y producto protagonista.
+
+Paleta de trabajo aproximada, extraída de la captura:
+- Borgoña principal: #380C1E.
+- Crema: #F8EACE.
+- Marfil para fondos: #FEF9EE.
+- Pistacho como acento: #B3BA4E.
+- Azul medianoche secundario: #202940.
+- Ciruela de apoyo: #4D1634.
+
+Prioriza marfil + borgoña + crema; usa pistacho en detalles. Utiliza texto borgoña sobre crema, marfil o pistacho. Evita texto crema pequeño sobre pistacho por su bajo contraste. No copies el naranja de la referencia ni los colores de la interfaz de Instagram.
+
+Usa el archivo original del logo si se adjunta. La captura acredita una “m” en el avatar; no proporciona un logotipo vectorial completo. No reconstruyas esa marca con una fuente genérica ni presentes una nueva “m” como oficial. Mientras falte el archivo, utiliza el nombre MELLOW en texto sencillo como identificación temporal y documenta el pendiente.
+
+Tipografía: la fuente oficial no está identificada. Si recibes los archivos autorizados, úsalos. Como propuesta para la web, emplea Fraunces en titulares y DM Sans en interfaz. Recoleta o Cooper Black solo si se suministra la licencia web y el archivo adecuado. La tipografía editorial no sustituye el logo.
+
+El manual previo es una reconstrucción. No conviertas “Born in LA.” en una historia de origen inventada. Caracas, Barquisimeto y Maracaibo se leen en la captura; su operación, cobertura, horarios y contacto actuales están pendientes. No mezcles catálogos de negocios de Miami ni publiques seguidores como prueba social vigente.
+
+## 4. Portada y composición
+
+Cabecera de unos 72–88 px en escritorio y 60–72 px en móvil. Logo centrado, acceso a catálogo a la izquierda y carrito con contador a la derecha. Ofrece menú compacto en pantallas pequeñas. El selector de sede aparece solo si hay sedes confirmadas que afecten la compra.
+
+Hero amplio, ajustado a la altura disponible sin cortar el botón principal. Mantén la escena visual dominante. No uses el patrón de titular enorme a la izquierda y foto en una tarjeta a la derecha.
+
+Fondo marfil. Disco borgoña centrado y parcialmente fuera del borde inferior del escenario; como punto inicial, ancho equivalente al 80–100% del escenario y centro por debajo de la mitad. Ajusta al encuadre. El texto decorativo en arco puede decir “MELLOW · CAKE BOXES · MELLOW”, en crema o pistacho. Es una propuesta decorativa, no un eslogan oficial. Implementa el arco con SVG y textPath; mantenlo detrás del producto y fuera de la lectura asistida si es redundante.
+
+Escritorio: un producto central y dos vecinos principales; hasta dos extremos parcialmente visibles. La caja central debe verse completa. No metas los productos flotantes dentro de tarjetas rectangulares. Usa sombras suaves y coherentes con su altura.
+
+Titular propuesto: “Tu próximo antojo.”
+Texto breve propuesto: “Elige tu Cake Box y prepara tu pedido.”
+Acción principal: “Elegir mi Cake Box”, que lleva al catálogo.
+Acción del producto: “Añadir” si está configurado para pedido; en demo debe indicar que se añade a una selección de muestra.
+
+Mantén el nombre del producto, su estado, el precio conocido y las acciones en un bloque estable que no viaje con la animación. No pongas el único botón de compra sobre una imagen que se está desplazando.
+
+## 5. Movimiento: profundidad aparente, no 3D obligatorio
+
+Reproduce el aspecto con imágenes transparentes, transforms de CSS y GSAP. No requiere modelos GLB ni una escena WebGL. Añade 3D real únicamente si después se entregan modelos y existe una necesidad concreta.
+
+Valores iniciales de diseño, ajustables visualmente:
+- Perspectiva: alrededor de 1.100–1.400 px.
+- Producto activo: escala 1; desplazamiento horizontal cero; rotación Z próxima a 0°.
+- Vecinos: escala aproximada 0,72–0,82; inclinación de 10–16°; detrás del activo.
+- Extremos: escala 0,55–0,65 y recorte parcial; opcionales según ancho.
+- Cambios de producto: 700–950 ms, con aceleración suave y desaceleración clara.
+- Flotación ambiental: recorrido vertical muy leve, alrededor de 6–10 px, en 4–6 s.
+- Desenfoque de vecinos: muy moderado y opcional; desactívalo en móvil o si perjudica rendimiento.
+- Entrada inicial breve, sin una pantalla de carga larga ni retrasar el acceso a los botones.
+
+La interacción principal será arrastrar horizontalmente, deslizar en móvil o usar anterior/siguiente. Los botones deben ser visibles y utilizables con teclado. Si añades autorrotación, debe ser lenta, tener pausa visible y detenerse al interactuar. Por defecto en móvil, mantén el cambio de producto manual.
+
+Usa un estado único para producto activo, imagen, título, variantes y acción. Al pulsar “Añadir” captura el producto seleccionado en ese momento; una transición no puede cambiar qué producto se añade.
+
+No interceptes el scroll vertical de toda la página. Permite gestos verticales dentro del área del carrusel; el arrastre horizontal debe distinguirse del desplazamiento de la página. No exijas completar una secuencia para llegar al catálogo.
+
+Pausa animaciones cuando el hero salga del viewport, la pestaña quede oculta, se abra un diálogo o el carrito. Respeta prefers-reduced-motion: elimina la flotación y los grandes desplazamientos; conserva selección, texto y controles con cambios simples. El movimiento es una mejora progresiva: el producto y la compra deben seguir accesibles si falla.
+
+## 6. Estructura después del hero
+
+1. Catálogo con encabezado “Encuentra tu favorito”. Fotos grandes, nombre, descripción confirmada breve, presentación, precio y botón. Dos o tres columnas en escritorio según número de productos. En móvil, una columna o dos únicamente si no compromete lectura.
+2. Ficha en panel o diálogo para variantes necesarias, fotos adicionales e información confirmada. Si existe una sola presentación, añadir desde catálogo debe ser directo.
+3. Una sección editorial breve con fotografía real de textura o empaque. Texto propuesto: “Un momento Mellow.” No inventar ingredientes, técnicas, porciones ni beneficios.
+4. Cómo pedir, adaptado al canal configurado: elegir, revisar y enviar solicitud o pagar.
+5. Preguntas frecuentes solo con respuestas operativas confirmadas. Si no hay datos, omite la sección en la versión pública.
+6. Pie con Instagram, contactos confirmados y documentos reales cuando existan. Nunca enlaces falsos para aparentar completitud.
+
+No añadas testimonios inventados, insignias de confianza falsas, contadores, premios, contadores regresivos ni una historia empresarial sin fuente.
+
+## 7. Recorrido y estados comerciales
+
+Trabaja inicialmente con mode: "demo" en catalog.config.json. El carrito debe funcionar aunque no se puedan emitir pedidos reales. Distingue estos modos:
+
+DEMO:
+- Mostrar “Vista de demostración · pedidos desactivados” de forma discreta y visible.
+- Permitir seleccionar muestras, editar cantidades, eliminar y revisar.
+- Mostrar campos de precio desconocido como “Por confirmar”; no convertir null en cero.
+- El último botón explica el estado pendiente. No confirma compras ni abre destinos inventados.
+- Si faltan fotos, conservar composición con placeholders identificados como muestras. No generar productos que se presenten como fotografías comerciales reales.
+
+WHATSAPP:
+- Activar solo con catálogo y destinatario confirmados y configuración válida.
+- Requiere catalogStatus: "verified" y al menos un producto comercial con verificationStatus: "verified" y visibility: "public". Cada artículo pedible necesita precio, moneda y disponibilidad confirmados. Los productos demo_only nunca se publican como menú real.
+- Preparar un mensaje con productos, variantes, cantidades, sede si aplica, subtotal conocido y modalidad de entrega.
+- Acción final exacta: “Enviar pedido por WhatsApp”.
+- Codificar el texto de la URL y validar el teléfono con código de país.
+- Si no se calcula la entrega, indicar “Entrega y total final por confirmar”; nunca “Gratis”.
+- Abrir WhatsApp no prueba que se envió el mensaje ni que el pedido fue aceptado. El estado posterior debe reflejarlo.
+
+ONLINE:
+- Es una integración posterior salvo que se suministren proveedor, servidor y credenciales autorizadas.
+- No simular un cobro. Precio, disponibilidad y total se validan en servidor.
+- La confirmación depende de una respuesta verificada del servidor/proveedor, no de un clic o una URL de retorno.
+- Nunca colocar secretos en el frontend.
+- Si falta configuración, ese modo no puede activarse.
+
+Recorrido objetivo: elegir/añadir → revisar en carrito → enviar solicitud o pagar. No prometas exactamente tres clics si el producto exige variantes o hay que elegir sede. No fuerces registro. Pide sede solo cuando afecte disponibilidad, entrega o destinatario. Solicita los datos personales estrictamente necesarios para el canal.
+
+## 8. Carrito y lógica
+
+Carrito lateral en escritorio y panel adaptado en móvil. Debe permitir añadir, aumentar, disminuir, eliminar, continuar explorando y volver a abrirlo. Una misma combinación de producto y variante acumula cantidad; otra variante crea otra línea. Evita cantidades negativas y respeta límites verificados.
+
+No abras un modal intrusivo cada vez que se añade un producto. Actualiza contador y confirmación breve. El usuario abre el carrito cuando quiera revisar.
+
+Persiste únicamente ids, variantes, cantidades y selección de sede cuando proceda. Valida el contenido recuperado de localStorage; los precios y la disponibilidad vienen del catálogo actual, no del estado guardado. No persistas direcciones o teléfonos innecesarios.
+
+Si cambia la sede, revalida los artículos y explica cuáles necesitan atención. No borres silenciosamente la selección. Si no hay moneda o falta algún precio, no muestres un total monetario completo. Desconocido, agotado y disponible son estados distintos.
+
+El máximo display.demoQuantityMax se aplica solo en demo. En operación real utiliza el límite confirmado de producto/variante y el stock verificado; no conviertas el máximo de la muestra en una política comercial. El primer producto de muestra contiene dos variantes para comprobar selección obligatoria y líneas separadas; no son presentaciones comerciales reales.
+
+## 9. Datos y recursos
+
+Usa catalog.config.json, assets.manifest.json y brand.tokens.css como base editable. Centraliza textos, productos y sedes; no los distribuyas en componentes.
+
+Resuelve las imágenes mediante imageAssetId y el actualPath del manifiesto. Solo usa actualPath cuando el asset tenga status: "ready". expectedPath describe dónde se espera colocar un archivo; no es un src existente. En un proyecto Vite, public/assets/ corresponde normalmente a la URL /assets/. Si falta el recurso, renderiza el placeholder. Los valores de estado y el esquema de variantes están documentados en dataContract dentro de catalog.config.json.
+
+Los nombres de sabores mencionados en la conversación anterior son referencias pendientes, no un menú verificado. No los publiques como disponibles. El archivo incluye muestras de diseño con nombres neutrales.
+
+Para el hero hacen falta recortes WebP o PNG con transparencia, perspectiva consistente y espacio alrededor. Para catálogo usa fotos reales coherentes; para textura y packaging, fotografías autorizadas. Los fotogramas del video son referencias de composición, nunca imágenes de productos de Mellow.
+
+Si falta una imagen, no dejes un icono roto ni recurras a stock irrelevante. Usa un sustituto neutral identificado y anota el archivo que falta. No redibujes el logo, no inventes envases y no hagas hotlink de Instagram.
+
+## 10. Adaptación, acceso y rendimiento
+
+- Comprueba anchos 360, 390, 768, 1024 y 1440 px; añade una revisión de altura baja.
+- En móvil: un producto central y dos vecinos parciales. Reorganiza la escena, no reduzcas todo el escritorio.
+- Acciones táctiles de al menos 44 × 44 px como objetivo de diseño, texto de interfaz legible y respeto al área segura inferior.
+- No bloquear zoom ni scroll natural.
+- Elementos semánticos, foco visible, navegación por teclado y alternativas textuales apropiadas.
+- Diálogos y carrito: foco dentro, Escape para cerrar, fondo inactivo y retorno del foco al elemento que abrió.
+- Los textos y precios están en HTML. Los productos laterales decorativos y el texto circular no deben duplicar anuncios de lectores de pantalla.
+- Usa imágenes responsivas, dimensiones reservadas y carga diferida fuera del hero. Prioriza el primer producto.
+- Evita vídeo de fondo, librerías duplicadas y efectos costosos permanentes.
+- Limpia listeners, temporizadores y animaciones al desmontar. Si la dependencia de animación falla, conserva una vista funcional.
+- Metadatos basados en información verdadera. No generar Offer/Product estructurado con precios de muestra ni AggregateRating inventado.
+- No inventes mediciones de rendimiento ni resultados de pruebas.
+
+## 11. Entregables y verificación
+
+Entrega la versión navegable que permita el entorno, el código completo y las instrucciones para ejecutarlo. Incluye una lista concreta de datos y recursos pendientes para pasar de demo a pedidos reales.
+
+Antes de cerrar, revisa:
+- Fidelidad del hero: producto central, vecinos flotantes, arco borgoña, texto curvo y cabecera mínima.
+- Botones y enlaces con comportamiento real.
+- Selección y carrito sincronizados.
+- Productos con variantes y cantidades; carrito vacío y persistencia.
+- Imágenes ausentes y datos null sin errores ni cifras engañosas.
+- Móvil sin desbordamiento horizontal ni CTA cortado.
+- Teclado, cierre de diálogos y movimiento reducido.
+- Ausencia de errores relevantes de consola y build, si puedes ejecutarlos.
+- Destino comercial ausente sin enlaces inventados.
+- Confirmaciones coherentes con demo, WhatsApp u online.
+
+Explica qué construiste, qué comprobaste y qué necesita información real. Empieza por analizar los adjuntos y construye la primera versión completa.
+

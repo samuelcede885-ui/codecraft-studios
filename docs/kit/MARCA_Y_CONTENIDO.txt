@@ -1,0 +1,96 @@
+MELLOW — BASE DE MARCA Y CONTENIDO
+
+ALCANCE
+Guía de trabajo para una web propuesta. No es un manual oficial de Mellow.
+Los colores son muestras de una captura, no especificaciones de imprenta.
+Las tipografías y el copy se proponen para este proyecto.
+
+OBSERVADO EN LA CAPTURA DEL USUARIO
+- Nombre MELLOW; perfil mellow.vzla.
+- Avatar: “m” crema sobre fondo borgoña, con otro tono ciruela alrededor.
+- Bio: “Handmade. Born in LA.”
+- Lista visible: Caracas, Barquisimeto, Maracaibo y texto adicional oculto.
+- Enlace mostrado: shoppi.vip/links.html.
+- Destacadas con fondos marfil, pistacho, borgoña y azul.
+La captura no acredita vigencia de contactos, catálogo, cobertura o métricas.
+
+PALETA
+Borgoña   #380C1E   Identidad principal, arco del hero, titulares.
+Crema     #F8EACE   Texto sobre borgoña y superficies cálidas.
+Marfil    #FEF9EE   Fondo general.
+Pistacho  #B3BA4E   Acentos, etiquetas y botones con texto oscuro.
+Azul      #202940   Apoyo puntual.
+Ciruela   #4D1634   Variación tonal secundaria.
+En las destacadas se observa #380C1F, prácticamente equivalente; este sistema unifica el principal en #380C1E.
+
+Combinaciones recomendadas:
+- Borgoña sobre marfil.
+- Crema sobre borgoña.
+- Borgoña o azul sobre pistacho.
+No usar crema pequeño sobre pistacho. No adoptar el anillo de colores de Instagram como identidad de Mellow.
+El hero no necesita usar todos los colores.
+
+TIPOGRAFÍA
+Orden de preferencia:
+1. Archivos tipográficos oficiales y autorizados, si se aportan.
+2. Fraunces, peso 700–800 para títulos, como propuesta de estética suave y retro.
+3. DM Sans para descripción, precio, formulario, navegación y botón.
+Fraunces y DM Sans son propuestas, no fuentes oficiales verificadas.
+No convertir el nombre compuesto en Fraunces en el logotipo oficial.
+No instalar Recoleta o Cooper Black desde fuentes no autorizadas.
+
+Fuentes de referencia:
+https://fonts.google.com/specimen/Fraunces
+https://fonts.google.com/specimen/DM+Sans
+https://github.com/undercasetype/Fraunces
+No se incluyen binarios de fuentes en este kit.
+
+DIRECCIÓN DE ARTE
+Cálida, sensorial y editorial. Espacios despejados, producto visible, fondos sólidos, curvas amplias, tipografía expresiva en pocas zonas. Fotografías reales con textura apetecible y colores naturales.
+
+FOTOGRAFÍA
+Recortes del hero con el mismo encuadre, ángulo, iluminación y escala relativa. La caja o el postre deben conservar su forma real. Usar una sombra uniforme en la web, evitando duplicarla si la foto ya la incluye. Fotos editoriales de textura y empaque para secciones secundarias.
+
+TEXTOS PROPUESTOS
+Hero:
+  Tu próximo antojo.
+  Elige tu Cake Box y prepara tu pedido.
+  CTA: Elegir mi Cake Box.
+
+Catálogo:
+  Encuentra tu favorito.
+  CTA: Añadir.
+  Producto sin datos: Información por confirmar.
+  Stock sin confirmar: Disponibilidad por confirmar.
+
+Editorial:
+  Un momento Mellow.
+  Acompaña con una fotografía real; completa cualquier descripción con datos aprobados.
+
+Carrito:
+  Tu selección.
+  Seguir explorando.
+  Tu selección está vacía.
+  Añadir un Cake Box.
+  Subtotal.
+  Entrega y total final por confirmar.
+
+Estados:
+  Vista de demostración · pedidos desactivados.
+  Este recorrido es una demostración. El canal de pedidos aún no está configurado.
+  Enviar pedido por WhatsApp.
+  Abrimos WhatsApp con tu solicitud. El pedido queda pendiente de confirmación de la tienda.
+
+Texto decorativo:
+  MELLOW · CAKE BOXES · MELLOW
+
+COMUNICACIÓN
+Español claro y cercano. Inglés solo en una frase de marca ya observada o en un detalle editorial aprobado. Evitar que el proceso de pedido dependa de entender inglés.
+
+DATOS QUE NO DEBEN INVENTARSE
+Origen de la empresa, propietarios, fundación, historia en Los Ángeles, vínculo con Miami, ingredientes, recetas, porciones, alérgenos, conservación, sabores vigentes, precios, promociones, cobertura, horarios, teléfonos, métodos de pago, testimonios y métricas.
+
+Chocolate, Magnolia, Tiramisú, Pavlova y Lemon Pie se mencionaron en el manual anterior. Se mantienen únicamente como lista privada de posibles referencias a verificar; no deben convertirse automáticamente en productos publicados. Se encontró además un catálogo llamado mellowmcbo en Wink, pero no se pudo verificar su vinculación oficial y no se usa como catálogo de este proyecto.
+
+Una vez aprobados los productos reales, usar nombres, descripciones e imágenes proporcionados por la marca.
+

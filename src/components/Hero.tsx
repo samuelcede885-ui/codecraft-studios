@@ -1,0 +1,443 @@
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { gsap } from 'gsap'
+import {
+  IS_DEMO,
+  availabilityLabel,
+  canAdd,
+  config,
+  effectivePriceMinor,
+  formatMinor,
+  productAvailability,
+  productPriceLabel,
+  type Product,
+} from '../lib/catalog'
+import { useMediaQuery, usePrefersReducedMotion } from '../lib/hooks'
+import { ProductVisual } from './ProductVisual'
+
+interface Props {
+  products: Product[]
+  /** Pausa externa: carrito o ficha abiertos. */
+  externallyPaused: boolean
+  onAdd: (product: Product, variantId: string | null) => void
+  onOpenDetails: (product: Product) => void
+}
+
+interface Pose {
+  x: number
+  y: number
+  scale: number
+  rotation: number
+  rotationY: number
+  opacity: number
+  blur: number
+  z: number
+}
+
+/** Distancia circular del índice i al activo, en el rango aproximado [-n/2, n/2]. */
+function circularOffset(i: number, active: number, n: number) {
+  let d = (((i - active) % n) + n) % n
+  if (d > n / 2) d -= n
+  return d
+}
+
+/**
+ * Posiciones de la escena. pw = ancho del producto activo en px.
+ * Escritorio: activo + 2 vecinos (0,78; 13°) + 2 extremos parcialmente recortados (0,6).
+ * Móvil: activo + 2 vecinos parciales; extremos ocultos.
+ */
+function poseFor(offset: number, pw: number, mobile: boolean, blurAllowed: boolean): Pose {
+  const a = Math.abs(offset)
+  const s = Math.sign(offset)
+  if (a === 0) return { x: 0, y: 0, scale: 1, rotation: 0, rotationY: 0, opacity: 1, blur: 0, z: 10 }
+  if (a === 1)
+    return {
+      x: s * pw * (mobile ? 0.9 : 0.86),
+      y: -pw * (mobile ? 0.06 : 0.1),
+      scale: mobile ? 0.74 : 0.78,
+      rotation: s * 13,
+      rotationY: -s * 16,
+      opacity: 1,
+      blur: blurAllowed ? 0.6 : 0,
+      z: 8,
+    }
+  if (a === 2)
+    return {
+      x: s * pw * (mobile ? 1.75 : 1.78),
+      y: pw * 0.02,
+      scale: 0.6,
+      rotation: s * 20,
+      rotationY: -s * 22,
+      opacity: mobile ? 0 : 1,
+      blur: blurAllowed ? 1.6 : 0,
+      z: 6,
+    }
+  return { x: s * pw * 2.5, y: pw * 0.12, scale: 0.45, rotation: s * 24, rotationY: -s * 26, opacity: 0, blur: 0, z: 1 }
+}
+
+const toVars = (p: Pose) => ({
+  x: p.x,
+  y: p.y,
+  scale: p.scale,
+  rotation: p.rotation,
+  rotationY: p.rotationY,
+  opacity: p.opacity,
+  filter: `blur(${p.blur}px)`,
+})
+
+export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props) {
+  const n = products.length
+  const [active, setActive] = useState(0)
+  const [variantChoice, setVariantChoice] = useState<Record<string, string>>({})
+  const [variantHint, setVariantHint] = useState(false)
+  const [userPaused, setUserPaused] = useState(false)
+  const [inView, setInView] = useState(true)
+  const [tabVisible, setTabVisible] = useState(() => (typeof document === 'undefined' ? true : !document.hidden))
+  const [pw, setPw] = useState(0)
+
+  const reduced = usePrefersReducedMotion()
+  const mobile = useMediaQuery('(max-width: 767px)')
+
+  const sectionRef = useRef<HTMLElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([])
+  const floatRefs = useRef<(HTMLDivElement | null)[]>([])
+  const shadowRefs = useRef<(HTMLDivElement | null)[]>([])
+  const prevOffsets = useRef<number[] | null>(null)
+  const floatTl = useRef<gsap.core.Timeline | null>(null)
+  const activeRef = useRef(active)
+  activeRef.current = active
+
+  const titleId = useId()
+  const variantGroupId = useId()
+  const product = products[active]
+  const chosenVariantId = product ? variantChoice[product.id] ?? null : null
+  const chosenVariant = product?.variants.find((v) => v.id === chosenVariantId) ?? null
+
+  const go = useCallback(
+    (dir: 1 | -1) => {
+      setVariantHint(false)
+      setActive((a) => (a + dir + n) % n)
+    },
+    [n],
+  )
+
+  /* -------- tamaño del producto según el escenario (ResizeObserver) -------- */
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
+    const measure = () => {
+      const { width, height } = stage.getBoundingClientRect()
+      const isMobile = width < 560
+      const size = isMobile ? Math.min(width * 0.56, height * 0.86) : Math.min(width * 0.3, height * 0.98, 520)
+      setPw(Math.max(96, Math.round(size)))
+      // El disco se ancla a la altura real del escenario (ver .hero__disc en CSS).
+      sceneRef.current?.style.setProperty('--stage-h', `${Math.round(height)}px`)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(stage)
+    return () => ro.disconnect()
+  }, [])
+
+  /* -------- posiciones: GSAP anima; si GSAP falla, el CSS por data-offset sirve de respaldo -------- */
+  useLayoutEffect(() => {
+    if (!pw || !n) return
+    const blurAllowed = !mobile && !reduced
+    const offsets = products.map((_, i) => circularOffset(i, active, n))
+    const first = prevOffsets.current === null
+    try {
+      offsets.forEach((o, i) => {
+        const el = slotRefs.current[i]
+        if (!el) return
+        const pose = poseFor(o, pw, mobile, blurAllowed)
+        gsap.set(el, { zIndex: pose.z })
+        if (first || reduced) {
+          gsap.killTweensOf(el)
+          gsap.set(el, toVars(pose))
+          return
+        }
+        const prev = prevOffsets.current?.[i]
+        if (prev !== undefined && Math.abs(o - prev) > 1) {
+          // Da la vuelta: entra desde fuera del borde en lugar de cruzar la escena.
+          gsap.set(el, { ...toVars(poseFor(o + Math.sign(o || 1), pw, mobile, blurAllowed)), opacity: 0 })
+        }
+        gsap.to(el, { ...toVars(pose), duration: mobile ? 0.7 : 0.85, ease: 'power3.inOut', overwrite: 'auto' })
+      })
+      if (reduced && !first) {
+        const el = slotRefs.current[active]
+        if (el) gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2 })
+      }
+      if (first && !reduced && trackRef.current) {
+        gsap.from(trackRef.current, { y: 28, opacity: 0, duration: 0.6, ease: 'power2.out', clearProps: 'opacity' })
+      }
+      stageRef.current?.classList.add('is-animated')
+    } catch {
+      stageRef.current?.classList.remove('is-animated')
+    }
+    prevOffsets.current = offsets
+  }, [active, pw, mobile, reduced, n, products])
+
+  /* -------- flotación ambiental (wrapper separado del de posición) -------- */
+  useEffect(() => {
+    if (reduced) return
+    const amp = mobile ? 5 : 9
+    let tl: gsap.core.Timeline | null = null
+    try {
+      tl = gsap.timeline({ repeat: -1, yoyo: true, defaults: { ease: 'sine.inOut', duration: 2.5 } })
+      floatRefs.current.forEach((el, i) => {
+        if (!el) return
+        const delay = (i % 3) * 0.6
+        tl!.fromTo(el, { y: 0 }, { y: -amp }, delay * 0.3)
+        const sh = shadowRefs.current[i]
+        if (sh) tl!.fromTo(sh, { scaleX: 1, opacity: 0.55 }, { scaleX: 0.86, opacity: 0.38 }, delay * 0.3)
+      })
+      floatTl.current = tl
+    } catch {
+      floatTl.current = null
+    }
+    return () => {
+      tl?.kill()
+      floatTl.current = null
+      floatRefs.current.forEach((el) => el && gsap.set(el, { clearProps: 'transform' }))
+    }
+  }, [reduced, mobile, n])
+
+  const running = !reduced && !externallyPaused && !userPaused && inView && tabVisible
+  useEffect(() => {
+    const tl = floatTl.current
+    if (!tl) return
+    if (running) tl.play()
+    else tl.pause()
+  }, [running, reduced, mobile, n])
+
+  /* -------- pausa fuera de pantalla y pestaña oculta -------- */
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.05 })
+    io.observe(section)
+    const onVis = () => setTabVisible(!document.hidden)
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [])
+
+  /* -------- arrastre horizontal; el scroll vertical lo gestiona el navegador (touch-action: pan-y) -------- */
+  const drag = useRef<{ id: number; x: number; y: number; dx: number; horizontal: boolean | null } | null>(null)
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, horizontal: null }
+  }
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    if (d.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+      d.horizontal = Math.abs(dx) > Math.abs(dy)
+      if (d.horizontal) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    }
+    if (d.horizontal) {
+      d.dx = dx
+      if (trackRef.current && !reduced) gsap.set(trackRef.current, { x: dx * 0.35 })
+    }
+  }
+  const endDrag = (e: React.PointerEvent, cancelled = false) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    if (trackRef.current) gsap.to(trackRef.current, { x: 0, duration: 0.4, ease: 'power2.out' })
+    if (cancelled) return
+    const threshold = Math.min(70, (pw || 300) * 0.2)
+    if (d.horizontal && Math.abs(d.dx) > threshold) {
+      go(d.dx < 0 ? 1 : -1)
+      return
+    }
+    if (!d.horizontal) {
+      // Toque/clic sobre un vecino: lo convierte en activo.
+      const slot = (e.target as HTMLElement).closest<HTMLElement>('[data-index]')
+      if (slot) {
+        const idx = Number(slot.dataset.index)
+        if (Number.isInteger(idx) && idx !== activeRef.current) {
+          setVariantHint(false)
+          setActive(idx)
+        }
+      }
+    }
+  }
+
+  if (!product) return null
+
+  const needsVariant = product.requiresVariantSelection && product.variants.length > 0
+  const addable = canAdd(product, chosenVariant)
+  const priceText = chosenVariant ? formatMinor(effectivePriceMinor(product, chosenVariant)) : productPriceLabel(product)
+  const availText = availabilityLabel(chosenVariant ? chosenVariant.availability : productAvailability(product))
+
+  const handleAdd = () => {
+    // Captura el producto y la variante seleccionados en ESTE momento.
+    const p = products[activeRef.current]
+    const vId = p ? variantChoice[p.id] ?? null : null
+    if (!p) return
+    if (p.requiresVariantSelection && !vId) {
+      setVariantHint(true)
+      document.getElementById(`${variantGroupId}-0`)?.focus()
+      return
+    }
+    setVariantHint(false)
+    onAdd(p, vId)
+  }
+
+  const ambient = !reduced && config.hero.showPauseWhenAmbientMotion
+
+  return (
+    <section className="hero" ref={sectionRef} aria-labelledby={titleId}>
+      <div className="hero__intro">
+        <h1 id={titleId} className="hero__title">
+          {config.hero.title}
+        </h1>
+        <p className="hero__subtitle">{config.hero.subtitle}</p>
+      </div>
+
+      <div className="hero__scene" ref={sceneRef}>
+        <div className="hero__disc" aria-hidden="true">
+          <svg viewBox="0 0 1000 1000" className="hero__disc-svg" focusable="false">
+            <defs>
+              <path id="mellow-arc" d="M 75,500 A 425,425 0 0 1 925,500" />
+            </defs>
+            <circle cx="500" cy="500" r="500" className="hero__disc-fill" />
+            <text className="hero__arc-text">
+              <textPath href="#mellow-arc" startOffset="50%" textAnchor="middle">
+                {config.hero.arcText}
+              </textPath>
+            </text>
+          </svg>
+        </div>
+
+        <div
+          className="hero__stage"
+          ref={stageRef}
+          style={{ ['--pw' as string]: `${pw}px` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={(e) => endDrag(e)}
+          onPointerCancel={(e) => endDrag(e, true)}
+          aria-hidden="true"
+        >
+          <div className="hero__track" ref={trackRef}>
+            {products.map((p, i) => {
+              const o = circularOffset(i, active, n)
+              return (
+                <div
+                  key={p.id}
+                  className="hero__slot"
+                  data-index={i}
+                  data-offset={Math.max(-3, Math.min(3, o))}
+                  ref={(el) => (slotRefs.current[i] = el)}
+                >
+                  <div className="hero__shadow" ref={(el) => (shadowRefs.current[i] = el)} />
+                  <div className="hero__float" ref={(el) => (floatRefs.current[i] = el)}>
+                    <ProductVisual product={p} index={i} decorative priority={i === 0} sizes="(max-width: 767px) 60vw, 30vw" />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="hero__panel" role="group" aria-roledescription="carrusel" aria-label="Cake Boxes destacados">
+          <div className="hero__controls">
+            <button type="button" className="icon-btn icon-btn--light" onClick={() => go(-1)} aria-label="Cake Box anterior">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <span className="hero__counter" aria-hidden="true">
+              {String(active + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
+            </span>
+            <button type="button" className="icon-btn icon-btn--light" onClick={() => go(1)} aria-label="Cake Box siguiente">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+            {ambient && (
+              <button
+                type="button"
+                className="icon-btn icon-btn--light icon-btn--ghost"
+                onClick={() => setUserPaused((p) => !p)}
+                aria-pressed={userPaused}
+                aria-label={userPaused ? 'Reanudar movimiento' : 'Pausar movimiento'}
+                title={userPaused ? 'Reanudar movimiento' : 'Pausar movimiento'}
+              >
+                {userPaused ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" className="fill" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>
+                )}
+              </button>
+            )}
+          </div>
+
+          <div className="hero__product">
+            <p className="visually-hidden" aria-live="polite">
+              {`${product.name}, ${active + 1} de ${n}`}
+            </p>
+            {product.kind === 'design_placeholder' && <span className="tag tag--accent">Muestra de diseño</span>}
+            <h2 className="hero__product-name">
+              <button type="button" className="link-btn" onClick={() => onOpenDetails(product)}>
+                {product.name}
+              </button>
+            </h2>
+            <p className="hero__product-meta">
+              <span>{priceText}</span>
+              <span aria-hidden="true"> · </span>
+              <span>{availText}</span>
+            </p>
+
+            {needsVariant && (
+              <fieldset className={`chips${variantHint ? ' chips--hint' : ''}`} aria-describedby={variantHint ? `${variantGroupId}-hint` : undefined}>
+                <legend className="visually-hidden">Presentación de {product.name}</legend>
+                {product.variants.map((v, vi) => (
+                  <label key={v.id} className="chip">
+                    <input
+                      type="radio"
+                      id={`${variantGroupId}-${vi}`}
+                      name={`hero-variant-${product.id}`}
+                      value={v.id}
+                      checked={chosenVariantId === v.id}
+                      onChange={() => {
+                        setVariantHint(false)
+                        setVariantChoice((c) => ({ ...c, [product.id]: v.id }))
+                      }}
+                    />
+                    <span>{v.name}</span>
+                  </label>
+                ))}
+                {variantHint && (
+                  <span id={`${variantGroupId}-hint`} className="chips__hint" role="alert">
+                    Elige una presentación para añadir.
+                  </span>
+                )}
+              </fieldset>
+            )}
+          </div>
+
+          <div className="hero__actions">
+            <button
+              type="button"
+              className="btn btn--cream"
+              onClick={handleAdd}
+              disabled={!needsVariant && !addable}
+              aria-label={IS_DEMO ? `Añadir ${product.name} a tu selección de muestra` : `Añadir ${product.name}`}
+            >
+              {IS_DEMO ? 'Añadir muestra' : 'Añadir'}
+            </button>
+            <a className="btn btn--accent" href="#catalogo">
+              {config.hero.primaryCta}
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

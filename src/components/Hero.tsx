@@ -102,11 +102,10 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   const [variantHint, setVariantHint] = useState(false)
   /** Pausa elegida con el botón: detiene flotación y reproducción automática. */
   const [userPaused, setUserPaused] = useState(false)
-  /** La reproducción automática se detiene en cuanto el usuario interactúa y no se reanuda sola. */
-  const [autoStopped, setAutoStopped] = useState(false)
-  /** Pausas temporales mientras el puntero está encima o el foco está en los controles. */
-  const [hovering, setHovering] = useState(false)
-  const [focusWithin, setFocusWithin] = useState(false)
+  /** Cada interacción reinicia la cuenta del carrusel automático (no lo detiene). */
+  const [nudgeTick, setNudgeTick] = useState(0)
+  /** El último cambio lo hizo el usuario: el siguiente avance automático espera un poco más. */
+  const [manualLast, setManualLast] = useState(false)
   const [inView, setInView] = useState(true)
   const [tabVisible, setTabVisible] = useState(() => (typeof document === 'undefined' ? true : !document.hidden))
   const [pw, setPw] = useState(0)
@@ -132,16 +131,22 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   const chosenVariantId = product ? variantChoice[product.id] ?? null : null
   const chosenVariant = product?.variants.find((v) => v.id === chosenVariantId) ?? null
 
+  const nudge = useCallback(() => {
+    setManualLast(true)
+    setNudgeTick((t) => t + 1)
+  }, [])
+
   const go = useCallback(
     (dir: 1 | -1) => {
       setVariantHint(false)
-      setAutoStopped(true)
+      nudge()
       setActive((a) => (a + dir + n) % n)
     },
-    [n],
+    [n, nudge],
   )
 
-  const autoplayEnabled = !reduced && n > 1 && (mobile ? config.hero.mobileAutoplay : config.hero.desktopAutoplay)
+  // Con movimiento reducido también avanza, pero con un fundido simple en lugar del desplazamiento.
+  const autoplayEnabled = n > 1 && (mobile ? config.hero.mobileAutoplay : config.hero.desktopAutoplay)
   const intervalMs = Math.max(3000, config.hero.autoplayIntervalMs ?? 4500)
 
   /* -------- tamaño del producto según el escenario (ResizeObserver) -------- */
@@ -226,26 +231,28 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
   }, [reduced, mobile, n])
 
   const running = !reduced && !externallyPaused && !userPaused && inView && tabVisible
-  const autoplayRunning = autoplayEnabled && running && !autoStopped && !hovering && !focusWithin
+  const autoplayRunning = autoplayEnabled && !externallyPaused && !userPaused && inView && tabVisible
 
   /* -------- reproducción automática: un temporizador por producto, se reinicia en cada cambio -------- */
   // Tiempo restante del producto actual: una pausa temporal (hover/foco) no reinicia la cuenta.
   const remaining = useRef(intervalMs)
   useEffect(() => {
-    remaining.current = intervalMs
-  }, [active, intervalMs])
+    // Tras un cambio manual se da un poco más de tiempo antes de seguir solo.
+    remaining.current = manualLast ? intervalMs + 1500 : intervalMs
+  }, [active, intervalMs, nudgeTick, manualLast])
   useEffect(() => {
     if (!autoplayRunning) return
     const started = performance.now()
     const t = window.setTimeout(() => {
       setVariantHint(false)
+      setManualLast(false)
       setActive((a) => (a + 1) % n)
     }, remaining.current)
     return () => {
       window.clearTimeout(t)
       remaining.current = Math.max(0, remaining.current - (performance.now() - started))
     }
-  }, [autoplayRunning, active, n])
+  }, [autoplayRunning, active, n, nudgeTick])
   useEffect(() => {
     const tl = floatTl.current
     if (!tl) return
@@ -295,7 +302,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     if (trackRef.current) gsap.to(trackRef.current, { x: 0, duration: 0.4, ease: 'power2.out' })
     if (cancelled) return
     const threshold = Math.min(70, (pw || 300) * 0.2)
-    if (d.horizontal) setAutoStopped(true)
+    if (d.horizontal) nudge()
     if (d.horizontal && Math.abs(d.dx) > threshold) {
       go(d.dx < 0 ? 1 : -1)
       return
@@ -307,7 +314,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
         const idx = Number(slot.dataset.index)
         if (Number.isInteger(idx) && idx !== activeRef.current) {
           setVariantHint(false)
-          setAutoStopped(true)
+          nudge()
           setActive(idx)
         }
       }
@@ -335,17 +342,10 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     onAdd(p, vId)
   }
 
-  const ambient = !reduced && (config.hero.showPauseWhenAmbientMotion || autoplayEnabled)
-  // El botón muestra «reanudar» si el usuario pausó o si la reproducción automática se detuvo al interactuar.
-  const showsPaused = userPaused || (autoplayEnabled && autoStopped)
-  const togglePause = () => {
-    if (showsPaused) {
-      setUserPaused(false)
-      setAutoStopped(false)
-    } else {
-      setUserPaused(true)
-    }
-  }
+  const ambient = autoplayEnabled || (!reduced && config.hero.showPauseWhenAmbientMotion)
+  // Solo el botón de pausa detiene el carrusel; tocar flechas o arrastrar únicamente reinicia la cuenta.
+  const showsPaused = userPaused
+  const togglePause = () => setUserPaused((p) => !p)
   const pauseLabel = showsPaused
     ? autoplayEnabled ? 'Reanudar carrusel automático' : 'Reanudar movimiento'
     : autoplayEnabled ? 'Pausar carrusel automático' : 'Pausar movimiento'
@@ -362,8 +362,6 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
       <div
         className="hero__scene"
         ref={sceneRef}
-        onPointerEnter={(e) => e.pointerType === 'mouse' && setHovering(true)}
-        onPointerLeave={(e) => e.pointerType === 'mouse' && setHovering(false)}
       >
         <div className="hero__disc" aria-hidden="true">
           <svg viewBox="0 0 1000 1000" className="hero__disc-svg" focusable="false">
@@ -416,10 +414,6 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
           role="group"
           aria-roledescription="carrusel"
           aria-label="Cake Boxes destacados"
-          onFocus={() => setFocusWithin(true)}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false)
-          }}
         >
           <div className="hero__controls">
             <button type="button" className="icon-btn icon-btn--light" onClick={() => go(-1)} aria-label="Cake Box anterior">
@@ -427,12 +421,12 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
             </button>
             <span className="hero__counter" aria-hidden="true">
               {String(active + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
-              {autoplayEnabled && !autoStopped && !userPaused && (
+              {autoplayEnabled && !userPaused && (
                 <span
-                  key={active}
+                  key={`${active}-${nudgeTick}`}
                   className="hero__progress"
                   data-running={autoplayRunning ? 'true' : 'false'}
-                  style={{ animationDuration: `${intervalMs}ms` }}
+                  style={{ animationDuration: `${manualLast ? intervalMs + 1500 : intervalMs}ms` }}
                 />
               )}
             </span>
@@ -487,7 +481,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
                       checked={chosenVariantId === v.id}
                       onChange={() => {
                         setVariantHint(false)
-                        setAutoStopped(true)
+                        nudge()
                         setVariantChoice((c) => ({ ...c, [product.id]: v.id }))
                       }}
                     />

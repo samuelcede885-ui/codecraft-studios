@@ -30,9 +30,11 @@ El build usa `base: './'`, así que `dist/` se puede servir desde cualquier carp
   - Arrastre horizontal. El scroll vertical sigue siendo nativo (`touch-action: pan-y`).
   - Botones anterior/siguiente y un botón visible para pausar o reanudar.
   - **Reproducción automática:** cada Cake Box pasa cada 4,5 s (`autoplayIntervalMs`; se activa con `desktopAutoplay` y `mobileAutoplay`). Una barra pistacho marca el tiempo.
-    - Se pausa mientras el puntero está sobre la escena o el foco está en los controles.
-    - Se detiene definitivamente al navegar, arrastrar o elegir una presentación; solo vuelve con «Reanudar».
+    - Tocar las flechas o arrastrar no la detiene: solo reinicia la cuenta, con 1,5 s extra antes del siguiente cambio.
+    - Solo el botón de pausa la detiene, y vuelve con «Reanudar».
+    - Con movimiento reducido también avanza, pero con un fundido en lugar del desplazamiento.
     - Durante la reproducción no se anuncia cada cambio a lectores de pantalla.
+- **Orden:** el de `products` en la configuración. Chocolate va primero.
 - **Pausa automática.** El movimiento se detiene fuera de viewport, con la pestaña oculta, con la ficha o el carrito abiertos, o cuando lo pausa el usuario.
 - **`prefers-reduced-motion`.** Sin flotación ni desplazamientos; el cambio de producto es un fundido corto.
 - **Diálogos.** Ficha y carrito usan `<dialog>` nativo con `showModal()`: foco atrapado, Escape, fondo inerte y retorno del foco al botón que lo abrió.

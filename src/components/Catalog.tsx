@@ -1,5 +1,10 @@
 import {
   IS_DEMO,
+  addAriaLabel,
+  addButtonText,
+  isSample,
+  productTag,
+  variantGroupLabel,
   availabilityLabel,
   canAdd,
   presentationLabel,
@@ -21,10 +26,13 @@ export function Catalog({ products, onAdd, onOpenDetails }: Props) {
     <section id="catalogo" className="section catalog" aria-labelledby="catalogo-titulo" tabIndex={-1}>
       <div className="section__head">
         <h2 id="catalogo-titulo" className="section__title">Encuentra tu favorito</h2>
-        {IS_DEMO && (
+        {IS_DEMO && products.some(isSample) && (
           <p className="section__lead">
             Estas son muestras de diseño mientras se confirma el menú real. Los nombres, precios y fotos llegarán con la información de la tienda.
           </p>
+        )}
+        {IS_DEMO && !products.some(isSample) && (
+          <p className="section__lead">Cake Boxes hechos a mano. Precios en REF; en esta versión de prueba los pedidos están desactivados.</p>
         )}
       </div>
 
@@ -39,7 +47,7 @@ export function Catalog({ products, onAdd, onOpenDetails }: Props) {
               <li key={p.id} className="product-card">
                 <div className="product-card__media">
                   <ProductVisual product={p} index={i} sizes="(max-width: 600px) 92vw, (max-width: 1024px) 46vw, 30vw" />
-                  {p.kind === 'design_placeholder' && <span className="tag tag--overlay">Muestra</span>}
+                  {isSample(p) ? <span className="tag tag--overlay">Muestra</span> : productTag(p) && <span className="tag tag--overlay">{productTag(p)}</span>}
                 </div>
                 <div className="product-card__body">
                   <h3 className="product-card__name">
@@ -56,7 +64,7 @@ export function Catalog({ products, onAdd, onOpenDetails }: Props) {
                   <div className="product-card__actions">
                     {needsVariant ? (
                       <button type="button" className="btn btn--primary" onClick={() => onOpenDetails(p)}>
-                        Elegir presentación
+                        Elegir {variantGroupLabel(p).toLowerCase()}
                       </button>
                     ) : (
                       <button
@@ -64,9 +72,9 @@ export function Catalog({ products, onAdd, onOpenDetails }: Props) {
                         className="btn btn--primary"
                         disabled={!addable}
                         onClick={() => onAdd(p, null)}
-                        aria-label={IS_DEMO ? `Añadir ${p.name} a tu selección de muestra` : `Añadir ${p.name}`}
+                        aria-label={addAriaLabel(p)}
                       >
-                        {IS_DEMO ? 'Añadir muestra' : 'Añadir'}
+                        {addButtonText(p)}
                       </button>
                     )}
                     <button type="button" className="btn btn--ghost" onClick={() => onOpenDetails(p)} aria-label={`Ver detalles de ${p.name}`}>

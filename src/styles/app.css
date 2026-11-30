@@ -502,9 +502,10 @@ a {
 }
 .hero__shadow {
   position: absolute;
-  left: 20%;
-  right: 20%;
-  bottom: 2%;
+  left: 18%;
+  right: 18%;
+  /* justo bajo el producto, según su proporción (--ar = alto/ancho) */
+  top: calc(50% + var(--ar, 1) * 50% - 7%);
   height: 9%;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(20 3 10 / 0.5), transparent);
@@ -730,14 +731,14 @@ a {
 }
 .product-card__media {
   position: relative;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   background: radial-gradient(120% 90% at 50% 100%, rgb(56 12 30 / 0.12), transparent 60%), linear-gradient(#fbf1dc, #f3e1bf);
   display: grid;
   place-items: center;
 }
 .product-card__media .product-visual {
-  width: 82%;
-  height: 82%;
+  width: 88%;
+  height: 88%;
   object-fit: contain;
   filter: drop-shadow(0 0.8rem 1rem rgb(56 12 30 / 0.16));
 }
@@ -1380,7 +1381,7 @@ dialog::backdrop {
     font-size: 0.98rem;
   }
   .hero__stage {
-    --slot-top: 48%;
+    --slot-top: 60%;
   }
   .hero__disc {
     width: 175vw;

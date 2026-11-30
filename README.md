@@ -49,19 +49,18 @@ El build usa `base: './'`, así que `dist/` se puede servir desde cualquier carp
 - [ ] Logo original en SVG: `public/assets/brand/mellow-logo.svg`, isotipo y favicon.
 - [ ] Fuentes oficiales, si existen. Fraunces y DM Sans son una propuesta.
 
-**Imágenes** (en `public/assets/…`; en el manifiesto: `actualPath: "/assets/…"` y `status: "ready"`)
-- [ ] 3–5 recortes del hero, PNG/WebP con alfa, 1400–1800 px cuadrados, misma perspectiva y luz: `product-0N-hero.webp`.
-- [ ] Foto de catálogo por producto.
+**Imágenes**
+- [x] Recortes con transparencia de los 5 Cake Boxes en `public/assets/products/product-0N-hero.webp`, sacados de capturas de la tienda (1170 px).
+- [ ] Sustituirlos por las fotos originales en alta (PNG/WebP con alfa, 1400–1800 px) con el mismo nombre de archivo.
 - [ ] Foto editorial de textura (1600×1000) y de empaque (1400×1400), más el texto editorial aprobado.
 - [ ] Imagen social de 1200×630.
 
 **Catálogo** (`catalog.config.json`)
-- [ ] Sustituir los `demo-cakebox-0N` por productos reales: `kind: "commercial"`, `visibility: "public"`, `verificationStatus: "verified"`.
-- [ ] Nombre, descripción, variantes y `priceMinor`.
-- [ ] `currency` (ISO, p. ej. `USD`) y `currencyMinorUnitDigits`.
-- [ ] Disponibilidad y límites de cantidad confirmados.
-- [ ] Ingredientes, alérgenos y porciones, solo si se van a publicar.
-- [ ] `catalogStatus: "verified"`.
+- [x] Lemon Pie, Tiramisú, Chocolate, Magnolia y Pavlova (Dulce de leche / Nutella) con nombres, descripciones, medidas y precios tal como aparecen en mellowccs.shoppi.vip.
+- [ ] Confirmar que «REF» equivale a USD de referencia (la tienda muestra «+$5.00» para Nutella).
+- [ ] Medidas de Lemon Pie y Pavlova, disponibilidad, porciones, alérgenos y conservación.
+- [ ] Fecha y hora de entrega: la tienda las pide al añadir; esta web todavía no.
+- [ ] `catalogStatus: "verified"` cuando lo anterior esté confirmado.
 
 **Operación**
 - [ ] Sedes activas (Caracas / Barquisimeto / Maracaibo solo se observaron en la captura), con `stockByLocation` si la disponibilidad cambia por sede.

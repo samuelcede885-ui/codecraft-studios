@@ -46,6 +46,13 @@ export interface Product {
   storageInstructions: string | null
   maxQuantity: number | null
   requiresVariantSelection: boolean
+  /** Etiqueta breve de la marca (p. ej. «Best seller»). */
+  badge?: string | null
+  /** Medidas visibles (p. ej. «43 × 9 cm»). */
+  size?: string | null
+  /** Nombre del grupo de variantes (p. ej. «Sabor»). */
+  variantLabel?: string | null
+  source?: string
 }
 
 export interface StoreLocation {
@@ -60,6 +67,8 @@ export interface CatalogConfig {
   catalogStatus: Verification
   currency: string | null
   currencyMinorUnitDigits: number | null
+  /** Prefijo mostrado en los precios (la tienda usa «REF»). */
+  priceLabel?: string | null
   whatsappNumber: string | null
   online: { provider: string | null; serverConfigured: boolean; verificationConfigured: boolean }
   locations: StoreLocation[]
@@ -103,6 +112,8 @@ export interface ProductionAsset {
   actualPath: string | null
   status: string
   format?: string
+  width?: number
+  height?: number
 }
 
 export interface AssetManifest {
@@ -120,15 +131,23 @@ export interface ResolvedAsset {
   src: string | null
   /** Ruta esperada (solo documentación; nunca se usa como src). */
   expectedPath: string | null
+  width: number | null
+  height: number | null
 }
 
 /** Regla del contrato: solo actualPath con status "ready". expectedPath jamás es un src. */
 export function resolveAsset(assetId: string | null, m: AssetManifest = manifest): ResolvedAsset {
-  if (!assetId) return { id: null, src: null, expectedPath: null }
+  if (!assetId) return { id: null, src: null, expectedPath: null, width: null, height: null }
   const asset = m.productionAssets.find((a) => a.id === assetId)
-  if (!asset) return { id: assetId, src: null, expectedPath: null }
+  if (!asset) return { id: assetId, src: null, expectedPath: null, width: null, height: null }
   const ready = asset.status === 'ready' && typeof asset.actualPath === 'string' && asset.actualPath.length > 0
-  return { id: assetId, src: ready ? asset.actualPath : null, expectedPath: asset.expectedPath ?? null }
+  return {
+    id: assetId,
+    src: ready ? asset.actualPath : null,
+    expectedPath: asset.expectedPath ?? null,
+    width: asset.width ?? null,
+    height: asset.height ?? null,
+  }
 }
 
 /* ------------------------------------------------------------------- modo */
@@ -221,6 +240,7 @@ export function effectivePriceMinor(product: Product, variant: Variant | null): 
 export function formatMinor(minor: number | null, cfg: CatalogConfig = config): string {
   if (minor === null || !hasVerifiedCurrency(cfg)) return cfg.display.unknownPriceText
   const digits = cfg.currencyMinorUnitDigits as number
+  if (cfg.priceLabel) return `${cfg.priceLabel} ${(minor / 10 ** digits).toFixed(digits)}`
   try {
     return new Intl.NumberFormat('es-VE', {
       style: 'currency',
@@ -267,10 +287,32 @@ export function productAvailability(product: Product): Availability {
 }
 
 export function presentationLabel(product: Product): string {
-  if (!product.variants.length) return 'Presentación única'
+  if (!product.variants.length) return product.size ?? 'Presentación única'
   const n = product.variants.length
-  return IS_DEMO ? `${n} presentaciones de muestra` : `${n} presentaciones`
+  if (product.variantLabel) {
+    const label = `${n} ${product.variantLabel.toLowerCase()}${/[aeiou]$/i.test(product.variantLabel) ? 's' : 'es'}`
+    return product.size ? `${label} · ${product.size}` : label
+  }
+  return product.kind === 'design_placeholder' ? `${n} presentaciones de muestra` : `${n} presentaciones`
 }
+
+/** Nombre del grupo de variantes para formularios («Sabor», «Presentación»…). */
+export const variantGroupLabel = (product: Product) => product.variantLabel ?? 'Presentación'
+
+/** «un sabor», «una presentación»… para mensajes como «Elige un sabor». */
+export function variantChoiceNoun(product: Product) {
+  const l = variantGroupLabel(product).toLowerCase()
+  return /[oe]r?$|ño$/.test(l) && !l.endsWith('ión') ? `un ${l}` : `una ${l}`
+}
+
+export const isSample = (p: Product) => p.kind === 'design_placeholder'
+export const addButtonText = (p: Product) => (isSample(p) ? 'Añadir muestra' : 'Añadir')
+export function addAriaLabel(p: Product) {
+  if (isSample(p)) return `Añadir ${p.name} a tu selección de muestra`
+  return IS_DEMO ? `Añadir ${p.name} a tu selección (demostración)` : `Añadir ${p.name}`
+}
+/** Etiqueta visible sobre el producto: «Muestra de diseño» o la etiqueta de la marca. */
+export const productTag = (p: Product) => (isSample(p) ? 'Muestra de diseño' : p.badge ?? null)
 
 /** Se puede añadir al carrito según el modo. En demo, todo lo que no esté agotado (son muestras). */
 export function canAdd(product: Product, variant: Variant | null, mode: Mode = MODE): boolean {

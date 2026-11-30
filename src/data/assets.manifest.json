@@ -37,52 +37,67 @@
     {
       "id": "product-01-hero",
       "expectedPath": "public/assets/products/product-01-hero.webp",
-      "actualPath": null,
-      "status": "missing",
+      "actualPath": "assets/products/product-01-hero.webp",
+      "status": "ready",
       "format": "WebP or PNG with alpha",
       "suggestedSourceCanvas": "1400–1800 px square",
-      "commercialProductId": null,
-      "requiredFor": "Hero de producto real"
+      "commercialProductId": "lemon-pie",
+      "requiredFor": "Hero de producto real",
+      "width": 1044,
+      "height": 552,
+      "source": "Recorte con transparencia hecho a partir de una captura de 1170 px de la tienda; sustituir por el original en alta cuando esté disponible."
     },
     {
       "id": "product-02-hero",
       "expectedPath": "public/assets/products/product-02-hero.webp",
-      "actualPath": null,
-      "status": "missing",
+      "actualPath": "assets/products/product-02-hero.webp",
+      "status": "ready",
       "format": "WebP or PNG with alpha",
       "suggestedSourceCanvas": "1400–1800 px square",
-      "commercialProductId": null,
-      "requiredFor": "Hero de producto real"
+      "commercialProductId": "tiramisu",
+      "requiredFor": "Hero de producto real",
+      "width": 1000,
+      "height": 519,
+      "source": "Recorte con transparencia hecho a partir de una captura de 1170 px de la tienda; sustituir por el original en alta cuando esté disponible."
     },
     {
       "id": "product-03-hero",
       "expectedPath": "public/assets/products/product-03-hero.webp",
-      "actualPath": null,
-      "status": "missing",
+      "actualPath": "assets/products/product-03-hero.webp",
+      "status": "ready",
       "format": "WebP or PNG with alpha",
       "suggestedSourceCanvas": "1400–1800 px square",
-      "commercialProductId": null,
-      "requiredFor": "Hero de producto real"
+      "commercialProductId": "chocolate",
+      "requiredFor": "Hero de producto real",
+      "width": 1012,
+      "height": 560,
+      "source": "Recorte con transparencia hecho a partir de una captura de 1170 px de la tienda; sustituir por el original en alta cuando esté disponible."
     },
     {
       "id": "product-04-hero",
       "expectedPath": "public/assets/products/product-04-hero.webp",
-      "actualPath": null,
-      "status": "missing",
+      "actualPath": "assets/products/product-04-hero.webp",
+      "status": "ready",
       "format": "WebP or PNG with alpha",
       "suggestedSourceCanvas": "1400–1800 px square",
-      "commercialProductId": null,
-      "requiredFor": "Hero de producto real"
+      "commercialProductId": "magnolia",
+      "requiredFor": "Hero de producto real",
+      "width": 1011,
+      "height": 555,
+      "source": "Recorte con transparencia hecho a partir de una captura de 1170 px de la tienda; sustituir por el original en alta cuando esté disponible."
     },
     {
       "id": "product-05-hero",
       "expectedPath": "public/assets/products/product-05-hero.webp",
-      "actualPath": null,
-      "status": "missing",
+      "actualPath": "assets/products/product-05-hero.webp",
+      "status": "ready",
       "format": "WebP or PNG with alpha",
       "suggestedSourceCanvas": "1400–1800 px square",
-      "commercialProductId": null,
-      "requiredFor": "Hero de producto real"
+      "commercialProductId": "pavlova",
+      "requiredFor": "Hero de producto real",
+      "width": 992,
+      "height": 562,
+      "source": "Recorte con transparencia hecho a partir de una captura de 1170 px de la tienda; sustituir por el original en alta cuando esté disponible."
     },
     {
       "id": "editorial-texture",
@@ -128,7 +143,7 @@
   ],
   "assetPathContract": {
     "expectedPath": "Proposed project-relative source destination; not a file that exists.",
-    "actualPath": "Served browser URL, populated only after providing and validating the real asset; e.g. /assets/brand/mellow-logo.svg.",
+    "actualPath": "Served browser URL relative to the page (base './'), e.g. assets/products/product-01-hero.webp. Populated only after providing and validating the real asset.",
     "usableStatus": "ready",
     "missingStatuses": [
       "missing",

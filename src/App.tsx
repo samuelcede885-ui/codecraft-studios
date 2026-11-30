@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { IS_DEMO, PRODUCTS, config, findVariant, modeInfo, type Product } from './lib/catalog'
+import { IS_DEMO, PRODUCTS, config, findVariant, isSample, modeInfo, type Product } from './lib/catalog'
 import { cartCount, cartReducer, loadCart, saveCart } from './lib/cart'
 import { Header } from './components/Header'
 import { Hero } from './components/Hero'
@@ -38,7 +38,13 @@ export default function App() {
       dispatch({ type: 'add', productId: product.id, variantId, quantity })
       const v = findVariant(product, variantId)
       const name = v ? `${product.name} · ${v.name}` : product.name
-      showToast(IS_DEMO ? `${name} añadido a tu selección de muestra` : `${name} añadido a tu selección`)
+      showToast(
+        isSample(product)
+          ? `${name} añadido a tu selección de muestra`
+          : IS_DEMO
+            ? `${name} añadido a tu selección (demostración)`
+            : `${name} añadido a tu selección`,
+      )
     },
     [showToast],
   )

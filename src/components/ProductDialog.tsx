@@ -10,6 +10,9 @@ import {
   maxQuantityFor,
   productAvailability,
   productPriceLabel,
+  productTag,
+  isSample,
+  variantChoiceNoun,
   type Product,
 } from '../lib/catalog'
 import { useModalDialog } from '../lib/hooks'
@@ -44,7 +47,7 @@ export function ProductDialog({ product, onClose, onAdd }: Props) {
   const pending = product
     ? [
         product.portionCount === null && 'porciones',
-        product.ingredients === null && 'ingredientes',
+        product.ingredients === null && !product.description && 'ingredientes',
         product.allergens === null && 'alérgenos',
         product.storageInstructions === null && 'conservación',
       ].filter(Boolean)
@@ -71,18 +74,19 @@ export function ProductDialog({ product, onClose, onAdd }: Props) {
             <ProductVisual product={product} index={Math.max(0, index)} sizes="(max-width: 767px) 90vw, 40vw" />
           </div>
           <div className="dialog__body">
-            {product.kind === 'design_placeholder' && <span className="tag tag--accent">Muestra de diseño</span>}
+            {productTag(product) && <span className="tag tag--accent">{productTag(product)}</span>}
             <h2 id={titleId} className="dialog__title">{product.name}</h2>
             {product.description && <p>{product.description}</p>}
 
             <dl className="facts">
               <div><dt>Precio</dt><dd>{variant ? formatMinor(effectivePriceMinor(product, variant)) : productPriceLabel(product)}</dd></div>
+              {product.size && <div><dt>Medidas</dt><dd>{product.size}</dd></div>}
               <div><dt>Estado</dt><dd>{availabilityLabel(variant ? variant.availability : productAvailability(product))}</dd></div>
             </dl>
 
             {needsVariant && (
               <fieldset className={`variant-list${hint ? ' variant-list--hint' : ''}`}>
-                <legend>Elige una presentación <span className="req">(obligatorio)</span></legend>
+                <legend>Elige {variantChoiceNoun(product)} <span className="req">(obligatorio)</span></legend>
                 {product.variants.map((v) => (
                   <label key={v.id} className="variant-option">
                     <input
@@ -100,7 +104,7 @@ export function ProductDialog({ product, onClose, onAdd }: Props) {
                     <span className="variant-option__price">{formatMinor(effectivePriceMinor(product, v))}</span>
                   </label>
                 ))}
-                {hint && <p className="field-hint" role="alert">Elige una presentación para continuar.</p>}
+                {hint && <p className="field-hint" role="alert">Elige {variantChoiceNoun(product)} para continuar.</p>}
               </fieldset>
             )}
 
@@ -108,10 +112,10 @@ export function ProductDialog({ product, onClose, onAdd }: Props) {
               <span className="dialog__label" id={`${titleId}-qty`}>Cantidad</span>
               <QuantityStepper value={qty} min={1} max={max} onChange={setQty} labelledBy={`${titleId}-qty`} itemName={product.name} />
             </div>
-            {IS_DEMO && <p className="fine">Máximo de {config.display.demoQuantityMax} por muestra en esta demostración.</p>}
+            {IS_DEMO && <p className="fine">Máximo de {config.display.demoQuantityMax} por artículo en esta demostración.</p>}
 
             <button type="button" className="btn btn--primary btn--block" onClick={submit} disabled={!addable}>
-              {IS_DEMO ? 'Añadir a mi selección de muestra' : 'Añadir a mi selección'}
+              {isSample(product) ? 'Añadir a mi selección de muestra' : 'Añadir a mi selección'}
             </button>
 
             {pending.length > 0 && (

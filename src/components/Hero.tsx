@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import {
-  IS_DEMO,
+  addAriaLabel,
+  addButtonText,
   availabilityLabel,
   canAdd,
   config,
@@ -9,6 +10,10 @@ import {
   formatMinor,
   productAvailability,
   productPriceLabel,
+  productTag,
+  resolveAsset,
+  variantChoiceNoun,
+  variantGroupLabel,
   type Product,
 } from '../lib/catalog'
 import { useMediaQuery, usePrefersReducedMotion } from '../lib/hooks'
@@ -31,6 +36,12 @@ interface Pose {
   opacity: number
   blur: number
   z: number
+}
+
+/** Proporción alto/ancho de la imagen (1 para los volúmenes de muestra). */
+function heroAspect(p: Product) {
+  const a = resolveAsset(p.imageAssetId)
+  return a.src && a.width && a.height ? Math.min(1, a.height / a.width) : 1
 }
 
 /** Distancia circular del índice i al activo, en el rango aproximado [-n/2, n/2]. */
@@ -140,7 +151,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
     const measure = () => {
       const { width, height } = stage.getBoundingClientRect()
       const isMobile = width < 560
-      const size = isMobile ? Math.min(width * 0.56, height * 0.86) : Math.min(width * 0.3, height * 0.98, 520)
+      const size = isMobile ? Math.min(width * 0.72, height * 1.25) : Math.min(width * 0.36, height * 1.45, 620)
       setPw(Math.max(96, Math.round(size)))
       // El disco se ancla a la altura real del escenario (ver .hero__disc en CSS).
       sceneRef.current?.style.setProperty('--stage-h', `${Math.round(height)}px`)
@@ -384,6 +395,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
               return (
                 <div
                   key={p.id}
+                  style={{ ['--ar' as string]: String(heroAspect(p)) }}
                   className="hero__slot"
                   data-index={i}
                   data-offset={Math.max(-3, Math.min(3, o))}
@@ -450,7 +462,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
             <p className="visually-hidden" aria-live={autoplayRunning ? 'off' : 'polite'}>
               {`${product.name}, ${active + 1} de ${n}`}
             </p>
-            {product.kind === 'design_placeholder' && <span className="tag tag--accent">Muestra de diseño</span>}
+            {productTag(product) && <span className="tag tag--accent">{productTag(product)}</span>}
             <h2 className="hero__product-name">
               <button type="button" className="link-btn" onClick={() => onOpenDetails(product)}>
                 {product.name}
@@ -464,7 +476,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
 
             {needsVariant && (
               <fieldset className={`chips${variantHint ? ' chips--hint' : ''}`} aria-describedby={variantHint ? `${variantGroupId}-hint` : undefined}>
-                <legend className="visually-hidden">Presentación de {product.name}</legend>
+                <legend className="visually-hidden">{variantGroupLabel(product)} de {product.name}</legend>
                 {product.variants.map((v, vi) => (
                   <label key={v.id} className="chip">
                     <input
@@ -484,7 +496,7 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
                 ))}
                 {variantHint && (
                   <span id={`${variantGroupId}-hint`} className="chips__hint" role="alert">
-                    Elige una presentación para añadir.
+                    Elige {variantChoiceNoun(product)} para añadir.
                   </span>
                 )}
               </fieldset>
@@ -497,9 +509,9 @@ export function Hero({ products, externallyPaused, onAdd, onOpenDetails }: Props
               className="btn btn--cream"
               onClick={handleAdd}
               disabled={!needsVariant && !addable}
-              aria-label={IS_DEMO ? `Añadir ${product.name} a tu selección de muestra` : `Añadir ${product.name}`}
+              aria-label={addAriaLabel(product)}
             >
-              {IS_DEMO ? 'Añadir muestra' : 'Añadir'}
+              {addButtonText(product)}
             </button>
             <a className="btn btn--accent" href="#catalogo">
               {config.hero.primaryCta}

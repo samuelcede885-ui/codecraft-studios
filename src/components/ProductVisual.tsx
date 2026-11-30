@@ -29,8 +29,8 @@ export function ProductVisual({ product, index, decorative = false, priority = f
         className="product-visual product-visual--photo"
         src={asset.src}
         alt={decorative ? '' : product.name}
-        width={1600}
-        height={1600}
+        width={asset.width ?? 1600}
+        height={asset.height ?? 1600}
         sizes={sizes}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"

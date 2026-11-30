@@ -1,4 +1,4 @@
-// Regresión general. Uso: node tests/e2e.cjs <url> <urlFixture> <dirCapturas>
+// Regresión general. Uso: node tests/e2e.cjs <dirCapturas>  (requiere vite preview en http://localhost:4173/)
 const { chromium } = require('playwright');
 const URL = 'http://localhost:4173/';
 const results = [];

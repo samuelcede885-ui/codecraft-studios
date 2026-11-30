@@ -10,7 +10,7 @@
     "typecheck": "tsc -b",
     "build:single": "tsc -b && vite build --config vite.single.config.ts",
     "test:unit": "esbuild tests/unit.test.ts --bundle --platform=node --outfile=node_modules/.cache/unit.test.cjs --log-level=warning && node node_modules/.cache/unit.test.cjs",
-    "test:e2e": "node tests/e2e.cjs http://localhost:4173/ http://localhost:4174/ node_modules/.cache && node tests/autoplay.cjs",
+    "test:e2e": "node tests/e2e.cjs node_modules/.cache && node tests/autoplay.cjs",
     "test:fixture": "node tests/build-fixture.mjs",
     "test:audit": "node tests/audit-repro.cjs http://localhost:4173/ http://localhost:4174/ node_modules/.cache && node tests/audit-extra.cjs http://localhost:4173/ http://localhost:4174/"
   },

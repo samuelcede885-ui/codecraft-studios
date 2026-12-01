@@ -13,7 +13,8 @@ export const HERO_POSTER = "/projects/bunzo/poster.webp";
 
 /**
  * Laptop fija del hero: etiqueta editorial de la etapa encima y, en la pantalla, el video del
- * recorrido. Mientras carga se ve su póster (el primer fotograma), sin saltos.
+ * recorrido. Mientras carga se ve su póster (el primer fotograma), sin saltos. Solo precarga los
+ * metadatos: el hero está detrás de la intro 3D, que pide el video completo al cargarse (warmUp).
  */
 export function HeroLaptop({ stage, videoRef }: { stage: number; videoRef: Ref<HTMLVideoElement> }) {
   return (
@@ -34,7 +35,7 @@ export function HeroLaptop({ stage, videoRef }: { stage: number; videoRef: Ref<H
           muted
           playsInline
           loop
-          preload="auto"
+          preload="metadata"
           poster={assetUrl(HERO_POSTER)}
           disablePictureInPicture
           disableRemotePlayback

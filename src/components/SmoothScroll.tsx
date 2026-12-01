@@ -13,6 +13,22 @@ gsap.registerPlugin(ScrollTrigger);
  * y con prefers-reduced-motion no se activa.
  */
 export function SmoothScroll() {
+  // Enlaces internos (#planes, "Saltar al contenido"…): además de desplazar, llevan el foco del
+  // teclado a la sección. Lenis intercepta el clic, así que el navegador ya no lo hace por su cuenta.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#"]');
+      const hash = a?.getAttribute("href");
+      if (!hash || hash.length < 2) return;
+      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (!target) return;
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      requestAnimationFrame(() => target.focus({ preventScroll: true }));
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 

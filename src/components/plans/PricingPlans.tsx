@@ -11,6 +11,21 @@ import { ArrowRight } from "../Icon";
  */
 export function PricingPlans() {
   const [line, setLine] = useState<PlanLine>("web");
+
+  // Patrón de pestañas accesible: flechas, Inicio y Fin mueven la selección y el foco.
+  function onTabKey(e: React.KeyboardEvent<HTMLDivElement>) {
+    // Desde la pestaña que tiene el foco (o la seleccionada).
+    const focused = planLines.findIndex((l) => `plan-tab-${l.id}` === (e.target as HTMLElement).id);
+    const i = focused >= 0 ? focused : planLines.findIndex((l) => l.id === line);
+    const n = planLines.length;
+    const next = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const id = planLines[next].id;
+    setLine(id);
+    document.getElementById(`plan-tab-${id}`)?.focus();
+  }
+
   return (
     <section id="planes" className="section plans" aria-labelledby="planes-title">
       <div className="container">
@@ -24,7 +39,7 @@ export function PricingPlans() {
           <p className="plans__lead">Precios de partida en dólares. Confirmamos el alcance y el precio final contigo antes de empezar.</p>
         </header>
 
-        <div className="plans__tabs" role="tablist" aria-label="Líneas de servicio" data-reveal>
+        <div className="plans__tabs" role="tablist" aria-label="Líneas de servicio" data-reveal onKeyDown={onTabKey}>
           {planLines.map((l) => (
             <button
               key={l.id}
@@ -33,6 +48,7 @@ export function PricingPlans() {
               id={`plan-tab-${l.id}`}
               aria-selected={line === l.id}
               aria-controls="plan-panel"
+              tabIndex={line === l.id ? 0 : -1}
               className="plans__tab"
               onClick={() => setLine(l.id)}
             >
@@ -42,11 +58,14 @@ export function PricingPlans() {
           ))}
         </div>
 
-        <ul id="plan-panel" className="plans__grid" role="tabpanel" aria-labelledby={`plan-tab-${line}`}>
-          {plans[line].map((p) => (
-            <PlanCard key={p.id} plan={p} />
-          ))}
-        </ul>
+        {/* El panel envuelve la lista: un <ul> con role="tabpanel" perdería su semántica de lista. */}
+        <div id="plan-panel" role="tabpanel" aria-labelledby={`plan-tab-${line}`}>
+          <ul className="plans__grid">
+            {plans[line].map((p) => (
+              <PlanCard key={p.id} plan={p} />
+            ))}
+          </ul>
+        </div>
 
         <p className="plans__note">
           Pago del 50 % al iniciar y 50 % contra entrega. El mantenimiento mensual es opcional e incluye alojamiento, copias de seguridad y horas de ajustes según

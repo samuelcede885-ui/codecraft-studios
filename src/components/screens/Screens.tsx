@@ -40,7 +40,7 @@ function GmHeader() {
         <i />
       </span>
       {/* eslint-disable-next-line @next/next/no-img-element -- logo recortado del diseño original */}
-      <img className="sc-img gm-header__logo" src={assetUrl(LOGO)} alt="Gramercy" width={265} height={88} draggable={false} />
+      <img className="sc-img gm-header__logo" src={assetUrl(LOGO)} alt="Gramercy" width={265} height={88} loading="lazy" decoding="async" draggable={false} />
       <svg className="gm-header__search" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
         <circle cx="10" cy="10" r="6.5" />
         <path d="M15 15l6 6" strokeLinecap="round" />

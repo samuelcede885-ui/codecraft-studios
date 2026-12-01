@@ -91,12 +91,6 @@ export const heroStages: HeroStage[] = [
  */
 export const HERO_SPEED = 1.5;
 
-/** Duración total del video del hero. */
-export const HERO_DURATION = heroStages[heroStages.length - 1].end;
-
-/** Etapas numeradas (01–05), para el indicador. */
-export const numberedStages = heroStages.filter((s) => s.id);
-
 /** Etapa visible en un instante del video. */
 export function stageAt(t: number) {
   const i = heroStages.findIndex((s) => t >= s.start && t < s.end);

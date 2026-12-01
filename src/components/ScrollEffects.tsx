@@ -12,17 +12,30 @@ export function ScrollEffects() {
     const mm = gsap.matchMedia();
 
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.set("[data-reveal]", { autoAlpha: 0, y: 28 });
-      ScrollTrigger.batch("[data-reveal]", {
+      // Lo que ya está en pantalla al cargar no se oculta para volver a aparecer: se vería un
+      // parpadeo (pintado → oculto → animado) y retrasaría el LCP. Solo anima lo que entra con el scroll.
+      const below = (sel: string) => gsap.utils.toArray<HTMLElement>(sel).filter((el) => el.getBoundingClientRect().top > window.innerHeight);
+      const reveals = below("[data-reveal]");
+      const medias = below("[data-media]");
+
+      // Solo opacidad (no visibility: hidden): lo que aún no apareció sigue siendo alcanzable con
+      // el teclado; si recibe el foco antes de verse, aparece al instante.
+      if (reveals.length) gsap.set(reveals, { opacity: 0, y: 28 });
+      ScrollTrigger.batch(reveals, {
         start: "top 88%",
         once: true,
         onEnter: (els) =>
-          gsap.to(els, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.09, ease: "expo.out", overwrite: true }),
+          gsap.to(els, { opacity: 1, y: 0, duration: 0.9, stagger: 0.09, ease: "expo.out", overwrite: true }),
       });
+      const onFocus = (e: FocusEvent) => {
+        const el = (e.target as Element | null)?.closest?.<HTMLElement>("[data-reveal]");
+        if (el && Number(gsap.getProperty(el, "opacity")) < 1) gsap.to(el, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out", overwrite: true });
+      };
+      document.addEventListener("focusin", onFocus);
 
       // Imágenes del case study: un recorte que se abre, con opacidad y un desplazamiento corto.
-      if (document.querySelector("[data-media]")) gsap.set("[data-media]", { autoAlpha: 0, y: 24, clipPath: "inset(14% 0% 0% 0% round 12px)" });
-      ScrollTrigger.batch("[data-media]", {
+      if (medias.length) gsap.set(medias, { autoAlpha: 0, y: 24, clipPath: "inset(14% 0% 0% 0% round 12px)" });
+      ScrollTrigger.batch(medias, {
         start: "top 90%",
         once: true,
         onEnter: (els) =>
@@ -51,6 +64,7 @@ export function ScrollEffects() {
           },
         );
       }
+      return () => document.removeEventListener("focusin", onFocus);
     });
 
     // Las fuentes cambian alturas: recalcular triggers. Si se entró con un ancla

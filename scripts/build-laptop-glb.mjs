@@ -10,7 +10,8 @@
  *          › Lid (pivote en el eje de la bisagra; rota en X) › LidShell, Bezel, Screen, Logo
  * El isotipo sale de src/components/brandPaths.ts (la firma vectorizada del manual), sin redibujar.
  */
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
@@ -235,5 +236,16 @@ scene.add(laptop);
 const out = join(process.cwd(), "public/intro3d");
 mkdirSync(out, { recursive: true });
 const glb = await new GLTFExporter().parseAsync(scene, { binary: true });
-writeFileSync(join(out, "laptop.glb"), Buffer.from(glb));
-console.log("listo:", join(out, "laptop.glb"), (glb.byteLength / 1024).toFixed(0), "KB");
+const file = join(out, "laptop.glb");
+writeFileSync(file, Buffer.from(glb));
+console.log("exportado:", (glb.byteLength / 1024).toFixed(0), "KB");
+// Optimización: vértices soldados (índices) y cuantización KHR_mesh_quantization, que GLTFLoader
+// lee sin decodificador extra. ≈ 438 KB → 178 KB sin cambio visible (posiciones a 14 bits ≈ 0,02 mm).
+try {
+  const gt = (...a) => execFileSync("npx", ["--yes", "@gltf-transform/cli@4", ...a], { stdio: "inherit" });
+  gt("weld", file, file);
+  gt("quantize", file, file, "--quantize-position", "14", "--quantize-normal", "10");
+  console.log("optimizado:", (statSync(file).size / 1024).toFixed(0), "KB");
+} catch {
+  console.warn("Sin @gltf-transform/cli (npx): el modelo queda sin optimizar.");
+}

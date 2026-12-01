@@ -54,7 +54,9 @@ function heroLid(): HeroLidRect | null {
  * listos los primeros fotogramas para que, al abrirse la tapa, el video arranque al instante.
  */
 function warmUp(v: HTMLVideoElement | null) {
-  if (!v || v.readyState >= 3 || window.__faryIntro3dScreen) return;
+  if (!v) return;
+  v.preload = "auto";
+  if (v.readyState >= 3 || window.__faryIntro3dScreen) return;
   const p = v.play();
   p?.then(() => {
     if (window.__faryIntro3dScreen) return;
@@ -157,7 +159,7 @@ export function LaptopIntro() {
     apply(trigger.progress);
     reveal(trigger.progress >= 1);
 
-    // Carga progresiva: Three.js y el modelo solo cuando la página ya pintó (y tras la intro de marca).
+    // Carga progresiva de la escena.
     const load = async () => {
       const { createLaptopScene } = await import("./scene");
       if (disposed) return;
@@ -175,13 +177,40 @@ export function LaptopIntro() {
       scene.setProgress(progress);
       warmUp(document.querySelector<HTMLVideoElement>("#inicio .hero-video"));
     };
-    const start = () => {
-      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      if (idle) idle(() => void load(), { timeout: 600 });
-      else window.setTimeout(() => void load(), 60);
+    // Si la escena no puede crearse (el modelo no llega, el contexto WebGL falla) o el navegador
+    // pierde el contexto más tarde (frecuente en móviles al volver de segundo plano), se pasa a la
+    // alternativa estática en vez de dejar una sección fija sin animación.
+    const fallback = () => {
+      if (!disposed) setMode("static");
     };
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      fallback();
+    };
+    cv.addEventListener("webglcontextlost", onContextLost);
+    const run = () => load().catch(fallback);
+    // Three.js (≈ 130 KB comprimido), el modelo y el video no compiten con la carga inicial: el
+    // póster ya muestra el primer fotograma (la laptop cerrada). Se cargan en la primera interacción
+    // (rueda, toque, tecla) o, si no la hay, cuando el navegador queda libre tras la página.
+    const gestures = ["wheel", "touchstart", "pointerdown", "keydown", "scroll"] as const;
+    let started = false;
+    let idleTimer = 0;
+    const start = () => {
+      if (started) return;
+      started = true;
+      gestures.forEach((g) => window.removeEventListener(g, start));
+      window.clearTimeout(idleTimer);
+      run();
+    };
+    const whenIdle = () => {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      idleTimer = window.setTimeout(() => (idle ? idle(start, { timeout: 2000 }) : start()), 3500);
+    };
+    gestures.forEach((g) => window.addEventListener(g, start, { passive: true }));
+    // Si la página se abre ya desplazada (recarga, ancla), la escena hace falta de inmediato.
+    if (window.scrollY > 0) start();
+    else if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
 
     // Al cambiar el tamaño (o las alturas), se vuelve a medir la laptop del hero.
     const onResize = () => scene?.resize();
@@ -192,7 +221,10 @@ export function LaptopIntro() {
 
     return () => {
       disposed = true;
-      window.removeEventListener("load", start);
+      cv.removeEventListener("webglcontextlost", onContextLost);
+      window.removeEventListener("load", whenIdle);
+      gestures.forEach((g) => window.removeEventListener(g, start));
+      window.clearTimeout(idleTimer);
       window.removeEventListener("resize", onResize);
       ScrollTrigger.removeEventListener("refresh", onResize);
       trigger.kill();

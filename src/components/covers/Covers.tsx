@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- se capturan a imagen; no pasan por el optimizador */
+import "@/styles/covers.css";
 import type { ReactNode } from "react";
 import { getProject } from "@/data/projects";
 import type { ScreenId } from "@/data/screens";

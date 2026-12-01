@@ -47,7 +47,7 @@ export function HeroExperience() {
     if (!v) return;
     v.defaultPlaybackRate = HERO_SPEED;
     v.playbackRate = HERO_SPEED;
-    v.play().catch(() => retryOnGesture(v));
+    v.play().catch(() => retryOnGesture(v, play));
   }, []);
 
   const pause = useCallback(() => {
@@ -221,13 +221,19 @@ export function HeroExperience() {
 
 /**
  * Si el navegador bloquea el arranque automático (p. ej. iPhone en modo de bajo consumo), el video
- * arranca en el primer toque, desplazamiento o tecla de la persona. Una sola vez.
+ * arranca en el primer toque, desplazamiento o tecla de la persona. Un solo juego de escuchas por
+ * video (aunque play() falle varias veces) y el reintento pasa por `play`, que comprueba si el video
+ * debe correr en ese momento (p. ej. no con la laptop de la intro cerrada).
  */
-function retryOnGesture(v: HTMLVideoElement) {
-  const events = ["touchstart", "pointerdown", "keydown", "wheel", "scroll"] as const;
+const pendingRetry = new WeakSet<HTMLVideoElement>();
+function retryOnGesture(v: HTMLVideoElement, play: () => void) {
+  if (pendingRetry.has(v)) return;
+  pendingRetry.add(v);
+  const events = ["touchstart", "pointerdown", "keydown", "wheel"] as const;
   const go = () => {
     events.forEach((e) => window.removeEventListener(e, go));
-    if (v.paused && !v.dataset.userPaused) v.play().catch(() => undefined);
+    pendingRetry.delete(v);
+    play();
   };
-  events.forEach((e) => window.addEventListener(e, go, { passive: true, once: true }));
+  events.forEach((e) => window.addEventListener(e, go, { passive: true }));
 }

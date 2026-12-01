@@ -28,8 +28,9 @@ const organization = {
 };
 
 export default function Home() {
-  // Póster del video del hero: solo en la portada, que es donde se usa.
-  preload(withBase("/projects/bunzo/poster.webp"), { as: "image", fetchPriority: "high" });
+  // Primera imagen que se ve (LCP): el póster de la intro 3D (la laptop cerrada). El del video del
+  // hero ya no es lo primero en pantalla, así que no compite con él.
+  preload(withBase("/intro3d/poster-closed.webp"), { as: "image", fetchPriority: "high" });
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />

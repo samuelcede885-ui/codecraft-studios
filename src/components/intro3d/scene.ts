@@ -153,23 +153,27 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, screenVid
   shadow.position.y = -0.006;
   rig.add(shadow);
 
-  // Pantalla: el video de la laptop del hero en vivo. Mientras no tiene imagen, su póster (el
-  // primer fotograma). Cada fotograma nuevo del video pide un render (no hay bucle permanente).
+  // Pantalla: el video de la laptop del hero en vivo; sin video, su póster (el primer fotograma).
+  // Cada fotograma nuevo del video pide un render (no hay bucle permanente).
   let poster: Texture | null = null;
   const videoTex = screenVideo ? new VideoTexture(screenVideo) : null;
   if (videoTex) videoTex.colorSpace = SRGBColorSpace;
-  new TextureLoader().load(screenUrl, (t) => {
-    t.colorSpace = SRGBColorSpace;
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    poster = t;
-    request();
-  });
+  else
+    new TextureLoader().load(screenUrl, (t) => {
+      t.colorSpace = SRGBColorSpace;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      poster = t;
+      request();
+    });
+  // Con video, la pantalla usa siempre su textura (su primer fotograma es el póster): cambiar entre
+  // textura de video e imagen obliga a compilar otro shader y provoca un tirón al abrir o cerrar.
+  // El póster solo se usa si no hay video (hasta tener datos, la textura de video se ve negra, y la
+  // pantalla aún está apagada).
   const pickScreen = () => {
-    const live = videoTex && screenVideo && screenVideo.readyState >= 2 && (screenVideo.currentTime > 0 || !screenVideo.paused);
-    const map = live ? videoTex : poster;
+    const map = videoTex ?? poster;
     if (screenMat.map !== map) {
+      if (!screenMat.map !== !map) screenMat.needsUpdate = true;
       screenMat.map = map;
-      screenMat.needsUpdate = true;
     }
   };
   type FrameVideo = HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number; cancelVideoFrameCallback?: (h: number) => void };
@@ -366,7 +370,18 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, screenVid
     request();
   }
 
+  // Shaders compilados de antemano (con todo visible y la pantalla con su textura): sin compilaciones
+  // síncronas a mitad del recorrido, que se notan como un tirón al abrir la laptop.
+  renderer.debug.checkShaderErrors = false;
+  inner.forEach((o) => (o.visible = true));
+  if (videoTex) screenMat.map = videoTex;
+  screenMat.needsUpdate = true;
   resize();
+  pose(0.85);
+  inner.forEach((o) => (o.visible = true));
+  // En paralelo donde el navegador lo permite (KHR_parallel_shader_compile); si no, de una vez aquí.
+  if (renderer.extensions.has("KHR_parallel_shader_compile")) await renderer.compileAsync(scene, camera).catch(() => undefined);
+  else renderer.compile(scene, camera);
   pose(0);
   request();
 

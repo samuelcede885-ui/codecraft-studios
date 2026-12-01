@@ -1,4 +1,3 @@
-import type gsap from "gsap";
 
 type TL = gsap.core.Timeline;
 

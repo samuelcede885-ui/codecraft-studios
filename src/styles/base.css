@@ -108,6 +108,12 @@ a {
 .skip-link:focus {
   transform: none;
 }
+/* Destinos de los enlaces internos: reciben el foco del teclado sin mostrar un contorno de sección. */
+main[tabindex="-1"]:focus,
+section[tabindex="-1"]:focus,
+form[tabindex="-1"]:focus {
+  outline: none;
+}
 
 .container {
   width: 100%;

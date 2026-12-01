@@ -49,7 +49,7 @@ export function ProjectGrid() {
       onLeave: (els) => gsap.to(els, { autoAlpha: 0, duration: 0.25, ease: "power1.out" }),
       onComplete: () => {
         // Fichas que llegaron a la vista sin haber hecho su aparición de scroll.
-        const unseen = [...g.querySelectorAll<HTMLElement>(".tile:not([hidden])")].filter((t) => getComputedStyle(t).visibility === "hidden");
+        const unseen = [...g.querySelectorAll<HTMLElement>(".tile:not([hidden])")].filter((t) => Number(getComputedStyle(t).opacity) < 0.05);
         if (unseen.length) gsap.to(unseen, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power2.out" });
         ScrollTrigger.refresh();
       },
@@ -59,7 +59,7 @@ export function ProjectGrid() {
   // Las fichas que reaparecen sin animación (movimiento reducido) deben verse.
   useEffect(() => {
     grid.current?.querySelectorAll<HTMLElement>(".tile:not([hidden])").forEach((t) => {
-      if (getComputedStyle(t).visibility === "hidden" && t.getBoundingClientRect().top < innerHeight) gsap.set(t, { autoAlpha: 1, y: 0 });
+      if (Number(getComputedStyle(t).opacity) < 0.05 && t.getBoundingClientRect().top < innerHeight) gsap.set(t, { autoAlpha: 1, y: 0 });
     });
   }, [active]);
 

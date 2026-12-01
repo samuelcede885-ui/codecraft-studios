@@ -69,6 +69,9 @@ export function InspirationShowreel() {
     if (!open) return;
     const s = steps[step];
     Object.values(videos.current).forEach((v) => v && !v.paused && v.pause());
+    // Si el paso cambia (o se cierra) antes de que el clip cargue, su arranque pendiente se cancela:
+    // si no, un clip de un paso anterior empezaría a sonar/correr oculto más tarde.
+    let pending: { v: HTMLVideoElement; seek: () => void } | null = null;
     if (s.kind === "clip") {
       const v = videos.current[s.slug];
       if (v) {
@@ -80,10 +83,12 @@ export function InspirationShowreel() {
         else {
           v.preload = "auto";
           v.addEventListener("loadedmetadata", seek, { once: true });
+          pending = { v, seek };
           v.load();
         }
       }
     }
+    const cancel = () => pending?.v.removeEventListener("loadedmetadata", pending.seek);
     const next = clips.find((c) => c.index > step);
     const nv = next && videos.current[next.slug];
     if (nv && nv.readyState === 0 && nv.preload !== "auto") {
@@ -92,10 +97,13 @@ export function InspirationShowreel() {
     }
     if (s.kind === "end") {
       track("inspire_completed");
-      return;
+      return cancel;
     }
     const t = window.setTimeout(() => setStep((i) => i + 1), s.dur * 1000);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      cancel();
+    };
   }, [open, step, run]);
 
   function onClose() {

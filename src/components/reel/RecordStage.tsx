@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type gsap from "gsap";
 import { Reel } from "./Reel";
 import { reelScreens, type ReelId } from "./reels";
 import { Cover, coverIds, type CoverId } from "../covers/Covers";

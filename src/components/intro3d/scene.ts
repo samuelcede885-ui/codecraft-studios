@@ -6,6 +6,8 @@ import {
   Box3,
   BoxGeometry,
   Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
@@ -178,13 +180,19 @@ export async function createLaptopScene(o: Options): Promise<LaptopScene> {
   // ── Pantalla: el mismo <video> del hero (es la misma laptop); sin video, su póster ─────────
   let poster: Texture | null = null;
   const videoTex = o.screenVideo ? new VideoTexture(o.screenVideo) : null;
-  if (videoTex) {
-    videoTex.colorSpace = SRGBColorSpace;
-    videoTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  } else
+  // Nitidez de la pantalla: con la tapa inclinada o lejos, la imagen se reduce mucho. Sin mipmaps
+  // se muestrea "a saltos" (se ve pixelada y titila); con mipmaps + anisotropía se ve limpia.
+  const sharpen = (t: Texture) => {
+    t.colorSpace = SRGBColorSpace;
+    t.generateMipmaps = true;
+    t.minFilter = LinearMipmapLinearFilter;
+    t.magFilter = LinearFilter;
+    t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  };
+  if (videoTex) sharpen(videoTex);
+  else
     new TextureLoader().load(o.screenUrl, (t) => {
-      t.colorSpace = SRGBColorSpace;
-      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      sharpen(t);
       poster = t;
       screenMat.map = t;
       screenMat.needsUpdate = true;
@@ -357,9 +365,9 @@ export async function createLaptopScene(o: Options): Promise<LaptopScene> {
 
   // ── Render bajo demanda ──────────────────────────────────────────────────────────────────────
   let raf = 0;
+  let asked = 0; // cuándo se pidió el render pendiente
   let visible = true;
   let first = true;
-  let last = 0;
   let slow = 0;
   function draw(now: number) {
     raf = 0;
@@ -371,10 +379,12 @@ export async function createLaptopScene(o: Options): Promise<LaptopScene> {
       first = false;
       o.onFirstFrame();
     }
-    // Resolución adaptativa: si los fotogramas tardan de forma sostenida, se baja el DPR.
-    const dt = last ? now - last : 16;
-    last = now;
-    if (dt > 26 && dt < 200) slow++;
+    // Resolución adaptativa: si un fotograma pedido tarda en llegar de forma sostenida, se baja el
+    // DPR. Se mide la espera desde que se pidió (no el intervalo entre renders: con el video, los
+    // renders llegan cada ~33 ms a propósito y eso no es lentitud).
+    const dt = asked ? performance.now() - asked : 16;
+    asked = 0;
+    if (dt > 34 && dt < 200) slow++;
     else slow = Math.max(0, slow - 1);
     if (slow > 12 && dprCap > 1) {
       dprCap = Math.max(1, dprCap - 0.25);
@@ -383,7 +393,9 @@ export async function createLaptopScene(o: Options): Promise<LaptopScene> {
     }
   }
   function requestRender() {
-    if (!raf) raf = requestAnimationFrame(draw);
+    if (raf) return;
+    asked = performance.now();
+    raf = requestAnimationFrame(draw);
   }
 
   // Cada fotograma nuevo del video pide un render (no hay bucle permanente).

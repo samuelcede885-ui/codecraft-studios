@@ -15,8 +15,10 @@ import {
   PMREMGenerator,
   Scene,
   SRGBColorSpace,
+  Texture,
   TextureLoader,
   Vector3,
+  VideoTexture,
   WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -44,6 +46,8 @@ export type HeroLidRect = { cx: number; cy: number; w: number };
 
 export type LaptopScene = {
   setProgress: (p: number) => void;
+  /** Con la intro ya fundida en el hero no se dibuja nada (el video sigue en el hero). */
+  setVisible: (v: boolean) => void;
   resize: () => void;
   dispose: () => void;
 };
@@ -52,6 +56,8 @@ type Options = {
   canvas: HTMLCanvasElement;
   modelUrl: string;
   screenUrl: string;
+  /** El video de la laptop del hero: la pantalla 3D lo muestra en vivo (es la misma laptop). */
+  screenVideo: HTMLVideoElement | null;
   mobile: boolean;
   heroLid: () => HeroLidRect | null;
   onFirstFrame: () => void;
@@ -62,7 +68,7 @@ const seg = (p: number, a: number, b: number) => clamp01((p - a) / (b - a));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-export async function createLaptopScene({ canvas, modelUrl, screenUrl, mobile, heroLid, onFirstFrame }: Options): Promise<LaptopScene> {
+export async function createLaptopScene({ canvas, modelUrl, screenUrl, screenVideo, mobile, heroLid, onFirstFrame }: Options): Promise<LaptopScene> {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   // Nitidez completa (hasta 2×); baja sola si los fotogramas tardan demasiado.
   let dprCap = 2;
@@ -139,14 +145,41 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, mobile, h
   shadow.position.y = -0.006;
   rig.add(shadow);
 
-  // Pantalla: el primer fotograma del video del hero (su póster), el mismo que se ve al llegar.
+  // Pantalla: el video de la laptop del hero en vivo. Mientras no tiene imagen, su póster (el
+  // primer fotograma). Cada fotograma nuevo del video pide un render (no hay bucle permanente).
+  let poster: Texture | null = null;
+  const videoTex = screenVideo ? new VideoTexture(screenVideo) : null;
+  if (videoTex) videoTex.colorSpace = SRGBColorSpace;
   new TextureLoader().load(screenUrl, (t) => {
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    screenMat.map = t;
-    screenMat.needsUpdate = true;
+    poster = t;
     request();
   });
+  const pickScreen = () => {
+    const live = videoTex && screenVideo && screenVideo.readyState >= 2 && (screenVideo.currentTime > 0 || !screenVideo.paused);
+    const map = live ? videoTex : poster;
+    if (screenMat.map !== map) {
+      screenMat.map = map;
+      screenMat.needsUpdate = true;
+    }
+  };
+  type FrameVideo = HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number; cancelVideoFrameCallback?: (h: number) => void };
+  const vid = screenVideo as FrameVideo | null;
+  let vfc = 0;
+  let videoTimer = 0;
+  const onVideoFrame = () => {
+    if (screenOn && visible) needFrame();
+    vfc = vid?.requestVideoFrameCallback?.(onVideoFrame) ?? 0;
+  };
+  if (vid?.requestVideoFrameCallback) vfc = vid.requestVideoFrameCallback(onVideoFrame);
+  else if (vid) videoTimer = window.setInterval(() => !vid.paused && screenOn && visible && needFrame(), 1000 / 30);
+  const onVideoState = () => request();
+  vid?.addEventListener("playing", onVideoState);
+  vid?.addEventListener("seeked", onVideoState);
+  vid?.addEventListener("loadeddata", onVideoState);
+  let screenOn = false;
+  let visible = true;
 
   // ── Cámara ────────────────────────────────────────────────────────────────────────────────
   const screenCenter = new Vector3();
@@ -208,7 +241,10 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, mobile, h
     shadowMat.opacity = 0.75 - 0.2 * open;
 
     // Pantalla: se enciende al terminar de abrir.
-    screenMat.color.setScalar(smooth(seg(p, 0.66, 0.8)));
+    const light = smooth(seg(p, 0.62, 0.74));
+    screenMat.color.setScalar(light);
+    screenOn = light > 0;
+    pickScreen();
 
     gltf.scene.updateMatrixWorld(true);
     screenObj.getWorldPosition(screenCenter);
@@ -289,6 +325,15 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, mobile, h
   function request() {
     if (!raf) raf = requestAnimationFrame(frame);
   }
+  /** Un render más aunque el progreso no cambie (fotograma nuevo del video). */
+  function needFrame() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      pose(progress);
+      renderer.render(scene, camera);
+    });
+  }
 
   function resize() {
     vw = canvas.clientWidth || window.innerWidth;
@@ -322,13 +367,23 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, mobile, h
       goal = clamp01(p);
       request();
     },
+    setVisible(v) {
+      visible = v;
+      if (v) request();
+    },
     resize,
     dispose() {
       cancelAnimationFrame(raf);
+      if (vfc) vid?.cancelVideoFrameCallback?.(vfc);
+      window.clearInterval(videoTimer);
+      vid?.removeEventListener("playing", onVideoState);
+      vid?.removeEventListener("seeked", onVideoState);
+      vid?.removeEventListener("loadeddata", onVideoState);
+      videoTex?.dispose();
+      poster?.dispose();
       renderer.dispose();
       env.dispose();
       shadowTex.dispose();
-      screenMat.map?.dispose();
       Object.values(materials).forEach((m) => m.dispose());
       gltf.scene.traverse((o) => (o as Mesh).geometry?.dispose());
     },

@@ -12,8 +12,10 @@ gsap.registerPlugin(ScrollTrigger);
 
 declare global {
   interface Window {
-    /** La intro 3D cubre el hero (el video del hero espera hasta que se revele). */
+    /** La intro 3D cubre el hero. */
     __faryIntro3dCover?: boolean;
+    /** La laptop de la intro está abierta y su pantalla (el video del hero) debe reproducirse. */
+    __faryIntro3dScreen?: boolean;
   }
 }
 
@@ -47,6 +49,12 @@ function heroLid(): HeroLidRect | null {
   return { cx: r.left + r.width / 2, cy: r.top - h.top + r.height / 2, w: r.width };
 }
 
+function setScreen(on: boolean) {
+  if (!!window.__faryIntro3dScreen === on) return;
+  window.__faryIntro3dScreen = on;
+  window.dispatchEvent(new CustomEvent("fary:intro3d-screen", { detail: on }));
+}
+
 function setCover(cover: boolean) {
   if (window.__faryIntro3dCover === cover) return;
   window.__faryIntro3dCover = cover;
@@ -70,7 +78,10 @@ export function LaptopIntro() {
   useEffect(() => {
     const m = pickMode();
     setMode(m);
-    if (m === "static") setCover(false);
+    if (m === "static") {
+      setCover(false);
+      setScreen(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -90,6 +101,9 @@ export function LaptopIntro() {
     const apply = (p: number) => {
       progress = p;
       scene?.setProgress(p);
+      // El video arranca al terminar de abrirse la tapa (con margen para no parpadear al ir y volver).
+      if (p >= 0.68) setScreen(true);
+      else if (p < 0.62) setScreen(false);
       if (hint) hint.style.opacity = String(Math.max(0, 1 - p / 0.04));
     };
     // Fundido con el hero real: cuando el acercamiento termina, la pantalla ocupa todo el encuadre
@@ -102,7 +116,14 @@ export function LaptopIntro() {
       revealed = on;
       setCover(!on);
       st.style.pointerEvents = on ? "none" : "";
-      gsap.to(st, { autoAlpha: on ? 0 : 1, duration: on ? 0.55 : 0.3, ease: on ? "power2.out" : "power2.in", overwrite: true });
+      if (!on) scene?.setVisible(true);
+      gsap.to(st, {
+        autoAlpha: on ? 0 : 1,
+        duration: on ? 0.55 : 0.3,
+        ease: on ? "power2.out" : "power2.in",
+        overwrite: true,
+        onComplete: () => on && scene?.setVisible(false),
+      });
     };
 
     const trigger = ScrollTrigger.create({
@@ -131,6 +152,7 @@ export function LaptopIntro() {
         modelUrl: withBase("/intro3d/laptop.glb"),
         // La pantalla muestra lo mismo que la laptop del hero al llegar: el primer fotograma de su video.
         screenUrl: assetUrl(HERO_POSTER),
+        screenVideo: document.querySelector<HTMLVideoElement>("#inicio .hero-video"),
         mobile,
         heroLid,
         onFirstFrame: () => setReady(true),
@@ -161,6 +183,7 @@ export function LaptopIntro() {
       trigger.kill();
       scene?.dispose();
       setCover(false);
+      setScreen(false);
     };
   }, [mode]);
 

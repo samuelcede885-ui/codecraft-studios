@@ -86,9 +86,11 @@ export function HeroExperience() {
     // Si el script en línea ya arrancó el video al terminar la intro, se sigue sin pausas.
     let introDone = !!window.__faryIntroDone || !!window.__faryHeroStarted;
     window.__faryHeroReact = true;
-    // Mientras la intro 3D lo cubre, el hero espera: se revela con el video en su primer fotograma.
+    // Intro 3D: es la misma laptop. Su pantalla es este mismo video, así que se reproduce en cuanto
+    // la tapa se abre (aunque el hero aún esté debajo) y sigue sin cortes al llegar al hero.
     const update = () => {
-      wanted.current = visible && introDone && !window.__faryIntro3dCover && document.visibilityState === "visible";
+      const shown = window.__faryIntro3dScreen || (visible && !window.__faryIntro3dCover);
+      wanted.current = shown && introDone && document.visibilityState === "visible";
       if (wanted.current) play();
       else pause();
     };
@@ -103,17 +105,19 @@ export function HeroExperience() {
     }, { threshold: 0.12 });
     io.observe(el);
     document.addEventListener("visibilitychange", update);
-    // Si se vuelve a la intro 3D, el recorrido reinicia: al llegar de nuevo, la pantalla de la
-    // laptop 3D (primer fotograma) y la del hero coinciden.
-    const onCover = () => {
-      if (window.__faryIntro3dCover && video.current) video.current.currentTime = 0;
+    // Si la laptop de la intro se vuelve a cerrar, el recorrido reinicia: al abrirla, empieza de cero.
+    const onScreen = () => {
+      if (!window.__faryIntro3dScreen && video.current) video.current.currentTime = 0;
       update();
     };
+    const onCover = () => update();
     window.addEventListener("fary:intro3d-cover", onCover);
+    window.addEventListener("fary:intro3d-screen", onScreen);
     update();
     return () => {
       io.disconnect();
       window.removeEventListener("fary:intro3d-cover", onCover);
+      window.removeEventListener("fary:intro3d-screen", onScreen);
       window.removeEventListener("fary:intro-done", onIntro);
       document.removeEventListener("visibilitychange", update);
     };

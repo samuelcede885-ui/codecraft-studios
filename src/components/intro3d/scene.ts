@@ -91,7 +91,8 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, screenVid
   rim.position.set(4, 3, -6);
   scene.add(key, rim, new HemisphereLight(0xffffff, 0xdedfe2, 0.5));
 
-  const camera = new PerspectiveCamera(28, 1, 0.05, 120);
+  // Plano cercano lejos de 0: más precisión de profundidad (sin parpadeos entre capas finas).
+  const camera = new PerspectiveCamera(28, 1, 0.5, 80);
 
   // ── Modelo ────────────────────────────────────────────────────────────────────────────────
   const gltf = await new GLTFLoader().loadAsync(modelUrl);
@@ -125,6 +126,13 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, screenVid
     const name = (m.material as { name?: string }).name ?? "";
     if (materials[name]) m.material = materials[name];
   });
+  // Capas que van casi pegadas a otra superficie: siempre por delante, sin parpadeo.
+  for (const [name, units] of [["Bezel", -2], ["Screen", -4], ["Logo", -2], ["Trackpad", -2], ["KeyboardWell", -1]] as const) {
+    const m = materials[name];
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = units;
+    m.polygonOffsetUnits = units;
+  }
 
   // Sombra de contacto suave (textura difusa generada; sin mapas de sombra en tiempo real).
   const shadowTex = (() => {
@@ -241,7 +249,7 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrl, screenVid
     shadowMat.opacity = 0.75 - 0.2 * open;
 
     // Pantalla: se enciende al terminar de abrir.
-    const light = smooth(seg(p, 0.62, 0.74));
+    const light = smooth(seg(p, 0.5, 0.6));
     screenMat.color.setScalar(light);
     screenOn = light > 0;
     pickScreen();

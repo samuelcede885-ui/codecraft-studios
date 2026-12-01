@@ -49,6 +49,20 @@ function heroLid(): HeroLidRect | null {
   return { cx: r.left + r.width / 2, cy: r.top - h.top + r.height / 2, w: r.width };
 }
 
+/**
+ * Precarga del video: en móviles `preload` no siempre descarga nada. Un play/pause silencioso deja
+ * listos los primeros fotogramas para que, al abrirse la tapa, el video arranque al instante.
+ */
+function warmUp(v: HTMLVideoElement | null) {
+  if (!v || v.readyState >= 3 || window.__faryIntro3dScreen) return;
+  const p = v.play();
+  p?.then(() => {
+    if (window.__faryIntro3dScreen) return;
+    v.pause();
+    v.currentTime = 0;
+  }).catch(() => undefined);
+}
+
 function setScreen(on: boolean) {
   if (!!window.__faryIntro3dScreen === on) return;
   window.__faryIntro3dScreen = on;
@@ -101,9 +115,9 @@ export function LaptopIntro() {
     const apply = (p: number) => {
       progress = p;
       scene?.setProgress(p);
-      // El video arranca al terminar de abrirse la tapa (con margen para no parpadear al ir y volver).
-      if (p >= 0.68) setScreen(true);
-      else if (p < 0.62) setScreen(false);
+      // El video arranca en cuanto la tapa empieza a abrirse (con margen para no parpadear al ir y volver).
+      if (p >= 0.49) setScreen(true);
+      else if (p < 0.45) setScreen(false);
       if (hint) hint.style.opacity = String(Math.max(0, 1 - p / 0.04));
     };
     // Fundido con el hero real: cuando el acercamiento termina, la pantalla ocupa todo el encuadre
@@ -159,6 +173,7 @@ export function LaptopIntro() {
       });
       if (disposed) return scene.dispose();
       scene.setProgress(progress);
+      warmUp(document.querySelector<HTMLVideoElement>("#inicio .hero-video"));
     };
     const start = () => {
       const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;

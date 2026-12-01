@@ -171,24 +171,25 @@ base.add(mesh("Trackpad", slab(1.2, 0.56, 0.003, 0.04, 0.0012, 6), M.trackpad, [
 // ── Tapa (pivote en el eje de la bisagra) ────────────────────────────────────────────────────
 const lid = new THREE.Group();
 lid.name = "Lid";
-lid.position.set(0, HB + 0.009, -D / 2 + 0.03); // 0,9 mm de holgura sobre el teclado
+lid.position.set(0, HB + 0.008, -D / 2 + 0.03); // ≈ 1 mm de holgura sobre el teclado
 laptop.add(lid);
 const lidOff = D / 2 - 0.03; // del eje al centro de la tapa (en z local)
 
-lid.add(mesh("LidShell", slab(W, D, HL, R, 0.014), M.aluminum, [0, 0.002, lidOff]));
+lid.add(mesh("LidShell", slab(W, D, HL, R, 0.014), M.aluminum, [0, 0.004, lidOff]));
 
-// Marco negro (vidrio) y pantalla: hacia −Y con la tapa cerrada.
+// Marco negro (vidrio) y pantalla: hacia −Y con la tapa cerrada. Capas separadas lo suficiente
+// (≈ 0,15 mm) para que no parpadeen entre sí en GPUs móviles.
 {
   const bezel = new THREE.ShapeGeometry(roundedRect(W - 0.03, D - 0.03, R - 0.015), 14);
   bezel.rotateX(Math.PI / 2); // normal → −Y
-  lid.add(mesh("Bezel", bezel, M.bezel, [0, 0.0012, lidOff]));
+  lid.add(mesh("Bezel", bezel, M.bezel, [0, 0.0028, lidOff]));
 
   // Pantalla 16:9 con sus UV (arriba de la imagen = borde libre de la tapa). El marco inferior
   // (lado de la bisagra) es más alto, como en el hero.
   const screen = new THREE.PlaneGeometry(SW, SH);
   screen.rotateX(Math.PI / 2); // normal → −Y; +V del plano → +Z (borde libre)
   const zCenter = lidOff - D / 2 + B_CHIN + SH / 2;
-  lid.add(mesh("Screen", screen, M.screen, [0, 0.0006, zCenter]));
+  lid.add(mesh("Screen", screen, M.screen, [0, 0.0012, zCenter]));
 }
 
 // Isotipo en la cara exterior de la tapa, a ras, centrado y con la flecha hacia la derecha.
@@ -225,7 +226,7 @@ lid.add(mesh("LidShell", slab(W, D, HL, R, 0.014), M.aluminum, [0, 0.002, lidOff
   // Plano XY → XZ, mirando hacia +Y (cara exterior de la tapa cerrada).
   g.rotateX(-Math.PI / 2);
   g.computeVertexNormals();
-  lid.add(mesh("Logo", g, M.logo, [0, 0.002 + HL - 0.0004, lidOff]));
+  lid.add(mesh("Logo", g, M.logo, [0, 0.004 + HL - 0.0004, lidOff]));
 }
 
 // ── Exportar ─────────────────────────────────────────────────────────────────────────────────

@@ -103,11 +103,17 @@ export function HeroExperience() {
     }, { threshold: 0.12 });
     io.observe(el);
     document.addEventListener("visibilitychange", update);
-    window.addEventListener("fary:intro3d-cover", update);
+    // Si se vuelve a la intro 3D, el recorrido reinicia: al llegar de nuevo, la pantalla de la
+    // laptop 3D (primer fotograma) y la del hero coinciden.
+    const onCover = () => {
+      if (window.__faryIntro3dCover && video.current) video.current.currentTime = 0;
+      update();
+    };
+    window.addEventListener("fary:intro3d-cover", onCover);
     update();
     return () => {
       io.disconnect();
-      window.removeEventListener("fary:intro3d-cover", update);
+      window.removeEventListener("fary:intro3d-cover", onCover);
       window.removeEventListener("fary:intro-done", onIntro);
       document.removeEventListener("visibilitychange", update);
     };

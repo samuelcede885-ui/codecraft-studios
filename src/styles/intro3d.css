@@ -1,7 +1,7 @@
 /* Intro 3D (src/components/intro3d): sección alta con un escenario fijo (ScrollTrigger pin).
    El hero queda debajo de los últimos 100vh, así el acercamiento a la pantalla se funde con él. */
 .intro3d {
-  --intro3d-length: 460vh;
+  --intro3d-length: 360vh;
   position: relative;
   z-index: 30;
   height: var(--intro3d-length);
@@ -11,7 +11,7 @@
 }
 @media (max-width: 767px), (pointer: coarse) {
   .intro3d {
-    --intro3d-length: 380vh;
+    --intro3d-length: 310vh;
   }
 }
 .intro3d__stage {
@@ -37,12 +37,12 @@
   opacity: 1;
 }
 /* El póster (recortado a la laptop y su sombra) se dimensiona como el primer fotograma 3D:
-   la laptop ocupa la mitad del lado limitante en horizontal y el 82 % del ancho en vertical. */
+   la laptop ocupa la mitad del encuadre en horizontal (ancho o alto, el que limite) y el 82 % del ancho en vertical. */
 .intro3d__poster {
   inset: auto;
   left: 50%;
   top: 50%;
-  width: calc(1.185 * min(70.7vh, 50vw));
+  width: calc(1.18 * min(50vw, 85.4vh));
   height: auto;
   transform: translate(-50%, -50%);
   transition: opacity 0.5s var(--ease);

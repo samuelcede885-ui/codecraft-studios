@@ -1,7 +1,6 @@
 import {
   ACESFilmicToneMapping,
   CanvasTexture,
-  Color,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -16,7 +15,6 @@ import {
   PMREMGenerator,
   Scene,
   SRGBColorSpace,
-  Texture,
   TextureLoader,
   Vector3,
   WebGLRenderer,
@@ -26,31 +24,36 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 /**
  * Escena de la intro 3D: la laptop (public/intro3d/laptop.glb, generada con
- * scripts/build-laptop-glb.mjs) en un estudio blanco. Todo depende de un solo número, el progreso
- * del scroll (0–1), así que la animación es reversible y no acumula estado:
+ * scripts/build-laptop-glb.mjs) en un estudio blanco. Es la misma laptop del hero: al final aterriza
+ * exactamente sobre la del hero (misma posición y tamaño en pantalla, con el primer fotograma de su
+ * video) y la intro se funde con él. Todo depende de un número, el progreso del scroll (0–1):
  *   0–0,15 cerrada, vista desde arriba (isotipo) · 0,15–0,45 giro de 360° en Y · 0,45–0,75 apertura
- *   por la bisagra · 0,75–0,90 de frente, la pantalla muestra la web · 0,90–1 acercamiento a la pantalla.
+ *   por la bisagra · 0,75–0,90 de frente, se enciende la pantalla · 0,90–1 acercamiento hasta el hero.
  * Se renderiza solo cuando el progreso cambia (sin bucle permanente).
  */
 
 /** Medidas del modelo (unidades de 10 cm): deben coincidir con scripts/build-laptop-glb.mjs. */
-const SCREEN = { w: 2.98, h: 2.98 / 1.6 };
-const OPEN_DEG = 108;
-const CLOSED_TARGET = new Vector3(0, 0.06, 0);
+const W = 3.126;
+const D = 1.83;
+const HB = 0.093;
+const OPEN_DEG = 90; // como la laptop del hero: tapa vertical
+const CLOSED_TARGET = new Vector3(0, 0.05, 0);
+
+/** Laptop del hero (su tapa), medida en el DOM: centro y ancho en px, con el hero arriba del todo. */
+export type HeroLidRect = { cx: number; cy: number; w: number };
 
 export type LaptopScene = {
   setProgress: (p: number) => void;
   resize: () => void;
-  /** Pantalla en alta resolución (carga progresiva). */
-  upgradeScreen: () => void;
   dispose: () => void;
 };
 
 type Options = {
   canvas: HTMLCanvasElement;
   modelUrl: string;
-  screenUrls: { low: string; high: string };
+  screenUrl: string;
   mobile: boolean;
+  heroLid: () => HeroLidRect | null;
   onFirstFrame: () => void;
 };
 
@@ -59,49 +62,53 @@ const seg = (p: number, a: number, b: number) => clamp01((p - a) / (b - a));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-export async function createLaptopScene({ canvas, modelUrl, screenUrls, mobile, onFirstFrame }: Options): Promise<LaptopScene> {
-  const renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: "high-performance" });
-  // Resolución adaptativa: tope de 1,75× en escritorio y 1,35× en móvil; baja sola si un fotograma tarda.
-  let dprCap = mobile ? 1.35 : 1.75;
+export async function createLaptopScene({ canvas, modelUrl, screenUrl, mobile, heroLid, onFirstFrame }: Options): Promise<LaptopScene> {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  // Nitidez completa (hasta 2×); baja sola si los fotogramas tardan demasiado.
+  let dprCap = 2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, dprCap));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
   renderer.setClearColor(0xffffff, 0);
 
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
   scene.environment = env;
   pmrem.dispose();
 
-  // Luz de estudio: clave suave desde arriba a la izquierda y relleno del cielo blanco.
-  const key = new DirectionalLight(0xffffff, 1.6);
-  key.position.set(-3, 6, 4);
-  scene.add(key, new HemisphereLight(0xffffff, 0xd9dadc, 0.55));
+  // Luz de estudio: clave suave arriba a la izquierda, contraluz para los cantos y relleno blanco.
+  const key = new DirectionalLight(0xffffff, 1.5);
+  key.position.set(-3, 6, 5);
+  const rim = new DirectionalLight(0xffffff, 0.9);
+  rim.position.set(4, 3, -6);
+  scene.add(key, rim, new HemisphereLight(0xffffff, 0xdedfe2, 0.5));
 
-  const camera = new PerspectiveCamera(mobile ? 34 : 28, 1, 0.05, 80);
+  const camera = new PerspectiveCamera(28, 1, 0.05, 120);
 
   // ── Modelo ────────────────────────────────────────────────────────────────────────────────
   const gltf = await new GLTFLoader().loadAsync(modelUrl);
   const laptop = gltf.scene.getObjectByName("Laptop") ?? gltf.scene;
   const lid = laptop.getObjectByName("Lid") as Object3D;
-  // Con la tapa cerrada el teclado no se ve: se omite (menos trabajo y sin filtraciones entre capas).
+  const screenObj = laptop.getObjectByName("Screen") as Object3D;
+  // Con la tapa cerrada el interior no se ve: se omite (menos trabajo y sin filtraciones entre capas).
   const inner = ["Keys", "KeyboardWell", "Trackpad", "Bezel", "Screen"].map((n) => laptop.getObjectByName(n)).filter(Boolean) as Object3D[];
   const rig = new Group(); // gira en Y alrededor del centro de la base
   rig.add(gltf.scene);
   scene.add(rig);
 
-  const aluminum = new MeshPhysicalMaterial({ color: "#55585e", metalness: 1, roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.45, envMapIntensity: 1 });
   const screenMat = new MeshBasicMaterial({ color: 0x000000, toneMapped: false });
   const materials: Record<string, MeshStandardMaterial | MeshPhysicalMaterial | MeshBasicMaterial> = {
-    Aluminum: aluminum,
-    KeyboardWell: new MeshStandardMaterial({ color: "#1d1e21", metalness: 0.4, roughness: 0.7 }),
-    Keys: new MeshStandardMaterial({ color: "#0c0d0f", metalness: 0.1, roughness: 0.55 }),
-    Trackpad: new MeshPhysicalMaterial({ color: "#6f7279", metalness: 0.85, roughness: 0.26, clearcoat: 0.6 }),
-    Bezel: new MeshPhysicalMaterial({ color: "#050506", metalness: 0, roughness: 0.12, clearcoat: 1 }),
+    // Aluminio gris espacial: acabado fino, reflejos suaves del estudio.
+    Aluminum: new MeshPhysicalMaterial({ color: "#5a5d63", metalness: 1, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.35 }),
+    KeyboardWell: new MeshStandardMaterial({ color: "#1b1c1f", metalness: 0.4, roughness: 0.65 }),
+    Keys: new MeshStandardMaterial({ color: "#0d0e10", metalness: 0.15, roughness: 0.5 }),
+    Trackpad: new MeshPhysicalMaterial({ color: "#64676d", metalness: 0.9, roughness: 0.24, clearcoat: 0.7 }),
+    // Marco: el mismo negro de la laptop del hero.
+    Bezel: new MeshPhysicalMaterial({ color: "#0d0d0f", metalness: 0, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.12 }),
     Screen: screenMat,
-    // Isotipo negro metálico, pulido: refleja el estudio sin perder su forma.
+    // Isotipo negro metálico.
     Logo: new MeshStandardMaterial({ color: "#0e0f11", metalness: 0.9, roughness: 0.3, envMapIntensity: 0.45 }),
     Rubber: new MeshStandardMaterial({ color: "#121314", roughness: 0.9 }),
     Hinge: new MeshStandardMaterial({ color: "#2b2c30", metalness: 0.9, roughness: 0.35 }),
@@ -119,8 +126,8 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrls, mobile, 
     c.width = c.height = 256;
     const g = c.getContext("2d")!;
     const grad = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-    grad.addColorStop(0, "rgba(0,0,0,0.55)");
-    grad.addColorStop(0.55, "rgba(0,0,0,0.22)");
+    grad.addColorStop(0, "rgba(0,0,0,0.5)");
+    grad.addColorStop(0.55, "rgba(0,0,0,0.2)");
     grad.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = grad;
     g.fillRect(0, 0, 256, 256);
@@ -130,126 +137,127 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrls, mobile, 
   const shadow = new Mesh(new PlaneGeometry(1, 1), shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = -0.006;
-  shadow.scale.set(3.126 * 1.22, 2.212 * 1.32, 1);
   rig.add(shadow);
 
-  // Pantalla: primero la versión ligera; la nítida cuando se pide (antes de verse de cerca).
-  const loader = new TextureLoader();
-  const prepare = (t: Texture) => {
+  // Pantalla: el primer fotograma del video del hero (su póster), el mismo que se ve al llegar.
+  new TextureLoader().load(screenUrl, (t) => {
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    return t;
-  };
-  let highRequested = false;
-  loader.load(screenUrls.low, (t) => {
-    if (screenMat.map) return; // ya llegó la nítida
-    screenMat.map = prepare(t);
+    screenMat.map = t;
     screenMat.needsUpdate = true;
     request();
   });
-  const upgradeScreen = () => {
-    if (highRequested) return;
-    highRequested = true;
-    loader.load(screenUrls.high, (t) => {
-      screenMat.map?.dispose();
-      screenMat.map = prepare(t);
-      screenMat.needsUpdate = true;
-      request();
-    });
-  };
 
-  // ── Cámara y poses ────────────────────────────────────────────────────────────────────────
+  // ── Cámara ────────────────────────────────────────────────────────────────────────────────
   const screenCenter = new Vector3();
-  const screenNormal = new Vector3();
-  const tmp = new Vector3();
+  const mid = new Vector3();
   const target = new Vector3();
   const pos = new Vector3();
+  const tmp = new Vector3();
+  let vw = 1;
+  let vh = 1;
   let aspect = 1;
+  let lidRect: HeroLidRect | null = null;
 
   /** Distancia para que un objeto de w × h quepa en el encuadre ocupando `fill`. */
   const fit = (w: number, h: number, fill: number) => {
     const t = Math.tan(MathUtils.degToRad(camera.fov / 2));
     return Math.max(h / (2 * t), w / (2 * t * aspect)) / fill;
   };
-  /**
-   * Distancia final del acercamiento: en horizontal la pantalla cubre todo el encuadre (sin marco);
-   * en vertical ocupa todo el ancho, para no recortar la web a una franja.
-   */
-  const cover = () => {
-    const t = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const byH = SCREEN.h / (2 * t);
-    const byW = SCREEN.w / (2 * t * aspect);
-    return (aspect < 1 ? byW : Math.min(byH, byW)) * 0.998;
+  const orbit = (elev: number, dist: number, at: Vector3, out: Vector3) => {
+    const e = MathUtils.degToRad(elev);
+    return out.set(0, Math.sin(e), Math.cos(e)).multiplyScalar(dist).add(at);
   };
 
-  let progress = 0;
+  /**
+   * Pose final: la laptop ocupa en pantalla el mismo lugar y tamaño que la del hero. Cámara a la
+   * altura de la base mirando de frente (como el dibujo del hero) y desplazamiento de encuadre
+   * para poner la tapa sobre la del hero.
+   */
+  const final = { pos: new Vector3(), target: new Vector3(), offX: 0, offY: 0, dist: 0, ok: false };
+  function solveFinal() {
+    final.ok = false;
+    if (!lidRect || lidRect.w < 40) return;
+    const t = Math.tan(MathUtils.degToRad(camera.fov / 2));
+    const dist = (W * vh) / (2 * t * lidRect.w);
+    final.dist = dist;
+    final.target.set(0, HB + 0.004, screenCenter.z);
+    final.pos.set(0, HB + 0.004, screenCenter.z + dist);
+    camera.position.copy(final.pos);
+    camera.lookAt(final.target);
+    camera.clearViewOffset();
+    camera.updateMatrixWorld();
+    // Centro de la tapa: el de la pantalla, corrido hacia la bisagra por el marco inferior más alto.
+    const lidCenter = tmp.copy(screenCenter);
+    lidCenter.y -= (W * (2.1 - 1.25)) / 84 / 2;
+    lidCenter.project(camera);
+    final.offX = (lidCenter.x * 0.5 + 0.5) * vw - lidRect.cx;
+    final.offY = (-lidCenter.y * 0.5 + 0.5) * vh - lidRect.cy;
+    final.ok = true;
+  }
+
+  const front = { pos: new Vector3(), target: new Vector3() };
   function pose(p: number) {
     // Giro de 360° (0,15–0,45) y apertura por la bisagra (0,45–0,75).
     rig.rotation.y = inOut(seg(p, 0.15, 0.45)) * Math.PI * 2;
     const open = inOut(seg(p, 0.45, 0.75));
     lid.rotation.x = -MathUtils.degToRad(OPEN_DEG) * open;
     inner.forEach((o) => (o.visible = open > 0.004));
-    // La sombra se alarga un poco hacia atrás al abrir la tapa.
-    shadow.scale.z = 2.212 * (1.32 + 0.4 * open);
-    shadow.position.z = -0.25 * open;
+    shadow.scale.set(W * 1.22, D * (1.32 + 0.45 * open), 1);
+    shadow.position.z = -0.22 * open;
     shadowMat.opacity = 0.75 - 0.2 * open;
 
     // Pantalla: se enciende al terminar de abrir.
-    const on = smooth(seg(p, 0.66, 0.8));
-    screenMat.color.setScalar(on);
+    screenMat.color.setScalar(smooth(seg(p, 0.66, 0.8)));
 
-    // Centro y normal de la pantalla en el mundo (sigue a la tapa).
     gltf.scene.updateMatrixWorld(true);
-    const scr = lid.getObjectByName("Screen") as Object3D;
-    scr.getWorldPosition(screenCenter);
-    screenNormal.set(0, -1, 0).transformDirection(scr.matrixWorld);
+    screenObj.getWorldPosition(screenCenter);
 
-    // Encuadres por fase (elevación en grados, distancia, punto de mira).
-    const closedTarget = CLOSED_TARGET;
     const portrait = aspect < 1;
-    const dTop = fit(3.126, 2.212, portrait ? 0.82 : 0.5);
-    const dSide = fit(3.4, 2.2, portrait ? 0.8 : 0.56);
-    const dFront = fit(3.3, 2.9, portrait ? 0.78 : 0.62);
-    const mid = tmp.copy(screenCenter).multiplyScalar(0.55);
-    const elevNormal = MathUtils.radToDeg(Math.asin(MathUtils.clamp(screenNormal.y, -1, 1)));
+    const dTop = fit(W, D, portrait ? 0.82 : 0.5);
+    const dSide = fit(3.4, 2, portrait ? 0.8 : 0.56);
+    // De frente queda algo más lejos que la laptop del hero: el último tramo es un acercamiento.
+    const dFront = final.ok ? final.dist / 0.8 : fit(3.3, 2.6, portrait ? 0.8 : 0.6);
+    mid.copy(screenCenter).multiplyScalar(0.55);
 
-    let elev: number;
-    let dist: number;
+    let offX = 0;
+    let offY = 0;
     if (p < 0.15) {
-      elev = 89.5;
-      dist = dTop;
-      target.copy(closedTarget);
+      orbit(89.5, dTop, CLOSED_TARGET, pos);
+      target.copy(CLOSED_TARGET);
     } else if (p < 0.45) {
       const t = inOut(seg(p, 0.15, 0.45));
-      elev = MathUtils.lerp(89.5, 24, t);
-      dist = MathUtils.lerp(dTop, dSide, t);
-      target.copy(closedTarget);
+      orbit(MathUtils.lerp(89.5, 24, t), MathUtils.lerp(dTop, dSide, t), CLOSED_TARGET, pos);
+      target.copy(CLOSED_TARGET);
     } else if (p < 0.75) {
       const t = inOut(seg(p, 0.45, 0.75));
-      elev = MathUtils.lerp(24, 15, t);
-      dist = MathUtils.lerp(dSide, dFront, t);
-      target.copy(closedTarget).lerp(mid, t);
-    } else if (p < 0.9) {
-      const t = inOut(seg(p, 0.75, 0.9));
-      elev = MathUtils.lerp(15, elevNormal, t);
-      dist = dFront;
-      target.copy(mid).lerp(screenCenter, t);
+      target.copy(CLOSED_TARGET).lerp(mid, t);
+      orbit(MathUtils.lerp(24, 14, t), MathUtils.lerp(dSide, dFront, t), target, pos);
     } else {
-      const t = inOut(seg(p, 0.9, 1));
-      elev = elevNormal;
-      dist = MathUtils.lerp(dFront, cover(), t);
-      target.copy(screenCenter);
+      // De frente (0,75–0,90) y acercamiento hasta la laptop del hero (0,90–1).
+      const t = inOut(seg(p, 0.75, 0.9));
+      front.target.copy(mid).lerp(screenCenter, t);
+      orbit(MathUtils.lerp(14, 6, t), dFront, front.target, front.pos);
+      const k = inOut(seg(p, 0.9, 1));
+      if (k > 0 && final.ok) {
+        pos.copy(front.pos).lerp(final.pos, k);
+        target.copy(front.target).lerp(final.target, k);
+        offX = final.offX * k;
+        offY = final.offY * k;
+      } else {
+        pos.copy(front.pos);
+        target.copy(front.target);
+      }
     }
 
-    // De frente la cámara se alinea con la normal de la pantalla; antes, órbita por elevación.
-    const e = MathUtils.degToRad(elev);
-    pos.set(0, Math.sin(e), Math.cos(e)).multiplyScalar(dist).add(target);
     camera.position.copy(pos);
-    // Vista cenital (89,5°): "arriba" de la imagen es el fondo de la laptop, la bisagra.
     camera.lookAt(target);
+    if (offX || offY) camera.setViewOffset(vw, vh, offX, offY, vw, vh);
+    else camera.clearViewOffset();
   }
 
   // ── Render bajo demanda con interpolación suave ────────────────────────────────────────────
+  let progress = 0;
   let goal = 0;
   let raf = 0;
   let last = 0;
@@ -259,21 +267,20 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrls, mobile, 
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     // Seguimiento críticamente amortiguado: sin saltos aunque el scroll llegue a tirones.
-    progress += (goal - progress) * (1 - Math.exp(-dt * 9));
-    if (Math.abs(goal - progress) < 0.0004) progress = goal;
+    progress += (goal - progress) * (1 - Math.exp(-dt * 10));
+    if (Math.abs(goal - progress) < 0.0003) progress = goal;
     pose(progress);
     renderer.render(scene, camera);
     if (first) {
       first = false;
       onFirstFrame();
     }
-    // Si un fotograma tarda más de ~28 ms varias veces seguidas, se baja la resolución.
-    if (dt > 0.028) slow++;
+    // Si los fotogramas tardan más de ~24 ms de forma sostenida, se baja la resolución.
+    if (dt > 0.024) slow++;
     else slow = Math.max(0, slow - 1);
-    if (slow > 12 && dprCap > 1) {
+    if (slow > 10 && dprCap > 1) {
       dprCap = Math.max(1, dprCap - 0.25);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, dprCap));
-      resize();
       slow = 0;
     }
     raf = progress === goal ? 0 : requestAnimationFrame(frame);
@@ -284,14 +291,25 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrls, mobile, 
   }
 
   function resize() {
-    const w = canvas.clientWidth || window.innerWidth;
-    const h = canvas.clientHeight || window.innerHeight;
-    aspect = w / h;
+    vw = canvas.clientWidth || window.innerWidth;
+    vh = canvas.clientHeight || window.innerHeight;
+    aspect = vw / vh;
     camera.aspect = aspect;
     // En vertical se abre el campo de visión para que la laptop no quede diminuta.
-    camera.fov = aspect < 1 ? 40 : mobile ? 34 : 28;
+    camera.fov = aspect < 1 ? 40 : mobile ? 32 : 28;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
+    renderer.setSize(vw, vh, false);
+    // La pose final se resuelve con la laptop de frente y la tapa abierta del todo.
+    lidRect = heroLid();
+    const keepRot = rig.rotation.y;
+    const keepLid = lid.rotation.x;
+    rig.rotation.y = 0;
+    lid.rotation.x = -MathUtils.degToRad(OPEN_DEG);
+    gltf.scene.updateMatrixWorld(true);
+    screenObj.getWorldPosition(screenCenter);
+    solveFinal();
+    rig.rotation.y = keepRot;
+    lid.rotation.x = keepLid;
     request();
   }
 
@@ -302,11 +320,9 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrls, mobile, 
   return {
     setProgress(p) {
       goal = clamp01(p);
-      if (goal > 0.55) upgradeScreen();
       request();
     },
     resize,
-    upgradeScreen,
     dispose() {
       cancelAnimationFrame(raf);
       renderer.dispose();
@@ -315,7 +331,6 @@ export async function createLaptopScene({ canvas, modelUrl, screenUrls, mobile, 
       screenMat.map?.dispose();
       Object.values(materials).forEach((m) => m.dispose());
       gltf.scene.traverse((o) => (o as Mesh).geometry?.dispose());
-      scene.background = new Color(0xffffff);
     },
   };
 }

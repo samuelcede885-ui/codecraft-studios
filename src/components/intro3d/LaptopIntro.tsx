@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { withBase } from "@/lib/paths";
-import type { LaptopScene } from "./scene";
+import { assetUrl } from "@/lib/assets";
+import { HERO_POSTER } from "../hero/HeroLaptop";
+import type { HeroLidRect, LaptopScene } from "./scene";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -32,6 +34,19 @@ function pickMode(): Mode {
   return "3d";
 }
 
+/**
+ * Tapa de la laptop del hero, en px, tal como se verá cuando el hero llegue arriba (el momento en
+ * que termina la intro): la laptop 3D aterriza exactamente ahí. Es una sola laptop.
+ */
+function heroLid(): HeroLidRect | null {
+  const hero = document.getElementById("inicio");
+  const lid = hero?.querySelector<HTMLElement>(".laptop__lid");
+  if (!hero || !lid) return null;
+  const h = hero.getBoundingClientRect();
+  const r = lid.getBoundingClientRect();
+  return { cx: r.left + r.width / 2, cy: r.top - h.top + r.height / 2, w: r.width };
+}
+
 function setCover(cover: boolean) {
   if (window.__faryIntro3dCover === cover) return;
   window.__faryIntro3dCover = cover;
@@ -41,9 +56,9 @@ function setCover(cover: boolean) {
 /**
  * Introducción 3D del sitio (antes del hero): una laptop de aluminio gris espacial en un estudio
  * blanco. Con el scroll (sección fija con ScrollTrigger pin) se ve cerrada con el isotipo, gira 360°,
- * se abre por la bisagra, queda de frente mostrando la web de Fary Labs y la cámara se acerca hasta
- * que la pantalla ocupa todo y se funde con el hero real, que está justo debajo.
- * Carga progresiva: primero un póster ligero; Three.js, el modelo GLB y la pantalla llegan después.
+ * se abre por la bisagra, queda de frente y se enciende, y la cámara se acerca hasta que la laptop
+ * queda exactamente sobre la del hero (que está justo debajo): es la misma laptop, y el resto del
+ * hero aparece a su alrededor. Carga progresiva: primero un póster ligero; Three.js y el modelo después.
  */
 export function LaptopIntro() {
   const root = useRef<HTMLElement>(null);
@@ -114,8 +129,10 @@ export function LaptopIntro() {
       scene = await createLaptopScene({
         canvas: cv,
         modelUrl: withBase("/intro3d/laptop.glb"),
-        screenUrls: { low: withBase("/intro3d/screen-1024.webp"), high: withBase("/intro3d/screen-2048.webp") },
+        // La pantalla muestra lo mismo que la laptop del hero al llegar: el primer fotograma de su video.
+        screenUrl: assetUrl(HERO_POSTER),
         mobile,
+        heroLid,
         onFirstFrame: () => setReady(true),
       });
       if (disposed) return scene.dispose();
@@ -129,8 +146,10 @@ export function LaptopIntro() {
     if (document.readyState === "complete") start();
     else window.addEventListener("load", start, { once: true });
 
+    // Al cambiar el tamaño (o las alturas), se vuelve a medir la laptop del hero.
     const onResize = () => scene?.resize();
     window.addEventListener("resize", onResize);
+    ScrollTrigger.addEventListener("refresh", onResize);
     // Las fuentes y la intro cambian alturas: recalcular el pin.
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
 
@@ -138,6 +157,7 @@ export function LaptopIntro() {
       disposed = true;
       window.removeEventListener("load", start);
       window.removeEventListener("resize", onResize);
+      ScrollTrigger.removeEventListener("refresh", onResize);
       trigger.kill();
       scene?.dispose();
       setCover(false);

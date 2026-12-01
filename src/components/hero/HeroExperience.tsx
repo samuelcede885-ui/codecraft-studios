@@ -86,8 +86,9 @@ export function HeroExperience() {
     // Si el script en línea ya arrancó el video al terminar la intro, se sigue sin pausas.
     let introDone = !!window.__faryIntroDone || !!window.__faryHeroStarted;
     window.__faryHeroReact = true;
+    // Mientras la intro 3D lo cubre, el hero espera: se revela con el video en su primer fotograma.
     const update = () => {
-      wanted.current = visible && introDone && document.visibilityState === "visible";
+      wanted.current = visible && introDone && !window.__faryIntro3dCover && document.visibilityState === "visible";
       if (wanted.current) play();
       else pause();
     };
@@ -102,9 +103,11 @@ export function HeroExperience() {
     }, { threshold: 0.12 });
     io.observe(el);
     document.addEventListener("visibilitychange", update);
+    window.addEventListener("fary:intro3d-cover", update);
     update();
     return () => {
       io.disconnect();
+      window.removeEventListener("fary:intro3d-cover", update);
       window.removeEventListener("fary:intro-done", onIntro);
       document.removeEventListener("visibilitychange", update);
     };

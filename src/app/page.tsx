@@ -3,6 +3,7 @@ import { site } from "@/config/site";
 import { Header } from "@/components/Header";
 import { Intro } from "@/components/Intro";
 import { HeroExperience } from "@/components/hero/HeroExperience";
+import { LaptopIntro } from "@/components/intro3d/LaptopIntro";
 import { FeaturedProject } from "@/components/portfolio/FeaturedProject";
 import { ProjectCategories } from "@/components/portfolio/ProjectCategories";
 import { ProjectGrid } from "@/components/portfolio/ProjectGrid";
@@ -35,6 +36,7 @@ export default function Home() {
       <Intro />
       <Header />
       <main id="contenido">
+        <LaptopIntro />
         <HeroExperience />
         <FeaturedProject />
         <ProjectGrid />

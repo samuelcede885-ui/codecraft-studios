@@ -1,0 +1,85 @@
+/* Intro 3D (src/components/intro3d): sección alta con un escenario fijo (ScrollTrigger pin).
+   El hero queda debajo de los últimos 100vh, así el acercamiento a la pantalla se funde con él. */
+.intro3d {
+  --intro3d-length: 460vh;
+  position: relative;
+  z-index: 30;
+  height: var(--intro3d-length);
+  margin-bottom: -100vh;
+  background: transparent;
+  pointer-events: none;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .intro3d {
+    --intro3d-length: 380vh;
+  }
+}
+.intro3d__stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #ffffff;
+  pointer-events: auto;
+}
+.intro3d__canvas,
+.intro3d__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.intro3d__canvas {
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+}
+.intro3d.is-ready .intro3d__canvas {
+  opacity: 1;
+}
+/* El póster (recortado a la laptop y su sombra) se dimensiona como el primer fotograma 3D:
+   la laptop ocupa la mitad del lado limitante en horizontal y el 82 % del ancho en vertical. */
+.intro3d__poster {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: calc(1.185 * min(70.7vh, 50vw));
+  height: auto;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.5s var(--ease);
+}
+@media (max-aspect-ratio: 1/1) {
+  .intro3d__poster {
+    width: 97vw;
+  }
+}
+.intro3d.is-ready .intro3d__poster {
+  opacity: 0;
+}
+.intro3d__hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--grafito, #303134);
+  margin: 0;
+}
+
+/* Alternativa estática (menos movimiento, sin WebGL o equipos modestos): una pantalla, sin pin. */
+.intro3d.is-static {
+  height: auto;
+  margin-bottom: 0;
+}
+.intro3d.is-static .intro3d__stage {
+  height: 100svh;
+  min-height: 520px;
+}
+.intro3d.is-static .intro3d__poster {
+  width: min(84vw, 88vh);
+}

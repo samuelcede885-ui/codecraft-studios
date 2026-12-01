@@ -1,0 +1,173 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { withBase } from "@/lib/paths";
+import type { LaptopScene } from "./scene";
+
+gsap.registerPlugin(ScrollTrigger);
+
+declare global {
+  interface Window {
+    /** La intro 3D cubre el hero (el video del hero espera hasta que se revele). */
+    __faryIntro3dCover?: boolean;
+  }
+}
+
+type Mode = "3d" | "static";
+
+/** Sin WebGL, con ahorro de datos, poca memoria o menos movimiento: imagen fija, sin pin. */
+function pickMode(): Mode {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "static";
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  if (nav.connection?.saveData) return "static";
+  if (nav.deviceMemory !== undefined && nav.deviceMemory < 3) return "static";
+  try {
+    const c = document.createElement("canvas");
+    if (!(c.getContext("webgl2") || c.getContext("webgl"))) return "static";
+  } catch {
+    return "static";
+  }
+  return "3d";
+}
+
+function setCover(cover: boolean) {
+  if (window.__faryIntro3dCover === cover) return;
+  window.__faryIntro3dCover = cover;
+  window.dispatchEvent(new CustomEvent("fary:intro3d-cover", { detail: cover }));
+}
+
+/**
+ * Introducción 3D del sitio (antes del hero): una laptop de aluminio gris espacial en un estudio
+ * blanco. Con el scroll (sección fija con ScrollTrigger pin) se ve cerrada con el isotipo, gira 360°,
+ * se abre por la bisagra, queda de frente mostrando la web de Fary Labs y la cámara se acerca hasta
+ * que la pantalla ocupa todo y se funde con el hero real, que está justo debajo.
+ * Carga progresiva: primero un póster ligero; Three.js, el modelo GLB y la pantalla llegan después.
+ */
+export function LaptopIntro() {
+  const root = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [mode, setMode] = useState<Mode>("3d");
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const m = pickMode();
+    setMode(m);
+    if (m === "static") setCover(false);
+  }, []);
+
+  useEffect(() => {
+    if (mode !== "3d") return;
+    const el = root.current;
+    const st = stage.current;
+    const cv = canvas.current;
+    if (!el || !st || !cv) return;
+    const mobile = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
+    let scene: LaptopScene | null = null;
+    let disposed = false;
+    let progress = 0;
+    const hint = el.querySelector<HTMLElement>(".intro3d__hint");
+
+    const apply = (p: number) => {
+      progress = p;
+      scene?.setProgress(p);
+      if (hint) hint.style.opacity = String(Math.max(0, 1 - p / 0.04));
+    };
+    // Fundido con el hero real: cuando el acercamiento termina, la pantalla ocupa todo el encuadre
+    // y el hero real está justo debajo, alineado. Un fundido breve (por tiempo, no por scroll) los
+    // une; si se sigue bajando, el escenario ya soltado sube junto con el hero. Al volver, reaparece.
+    let revealed = false;
+    setCover(true);
+    const reveal = (on: boolean) => {
+      if (revealed === on) return;
+      revealed = on;
+      setCover(!on);
+      st.style.pointerEvents = on ? "none" : "";
+      gsap.to(st, { autoAlpha: on ? 0 : 1, duration: on ? 0.55 : 0.3, ease: on ? "power2.out" : "power2.in", overwrite: true });
+    };
+
+    const trigger = ScrollTrigger.create({
+      trigger: el,
+      start: "top top",
+      end: "bottom bottom",
+      pin: st,
+      pinSpacing: false,
+      onUpdate: (self) => apply(self.progress),
+      onRefresh: (self) => {
+        apply(self.progress);
+        reveal(self.progress >= 1);
+      },
+      onLeave: () => reveal(true),
+      onEnterBack: () => reveal(false),
+    });
+    apply(trigger.progress);
+    reveal(trigger.progress >= 1);
+
+    // Carga progresiva: Three.js y el modelo solo cuando la página ya pintó (y tras la intro de marca).
+    const load = async () => {
+      const { createLaptopScene } = await import("./scene");
+      if (disposed) return;
+      scene = await createLaptopScene({
+        canvas: cv,
+        modelUrl: withBase("/intro3d/laptop.glb"),
+        screenUrls: { low: withBase("/intro3d/screen-1024.webp"), high: withBase("/intro3d/screen-2048.webp") },
+        mobile,
+        onFirstFrame: () => setReady(true),
+      });
+      if (disposed) return scene.dispose();
+      scene.setProgress(progress);
+    };
+    const start = () => {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (idle) idle(() => void load(), { timeout: 600 });
+      else window.setTimeout(() => void load(), 60);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+
+    const onResize = () => scene?.resize();
+    window.addEventListener("resize", onResize);
+    // Las fuentes y la intro cambian alturas: recalcular el pin.
+    document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("load", start);
+      window.removeEventListener("resize", onResize);
+      trigger.kill();
+      scene?.dispose();
+      setCover(false);
+    };
+  }, [mode]);
+
+  return (
+    <section
+      ref={root}
+      className={`intro3d is-${mode} ${ready ? "is-ready" : ""}`}
+      aria-label="Presentación de Fary Labs"
+      suppressHydrationWarning
+    >
+      <div className="intro3d__stage" ref={stage}>
+        {/* Póster: primer fotograma (cerrada) mientras carga la escena; en modo estático, la laptop abierta. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className="intro3d__poster"
+          src={withBase(mode === "static" ? "/intro3d/poster-open.webp" : "/intro3d/poster-closed.webp")}
+          alt={mode === "static" ? "Laptop de Fary Labs abierta mostrando la web del estudio" : ""}
+          aria-hidden={mode === "static" ? undefined : true}
+          fetchPriority="high"
+          decoding="async"
+        />
+        {mode === "3d" && <canvas ref={canvas} className="intro3d__canvas" aria-hidden="true" />}
+        <p className="intro3d__hint" aria-hidden="true">
+          <span className="stage__mouse" />
+          Desliza para descubrir
+        </p>
+      </div>
+    </section>
+  );
+}

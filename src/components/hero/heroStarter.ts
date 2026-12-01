@@ -16,6 +16,7 @@ declare global {
  * leyendo `currentTime` del video (la misma regla de siempre: nunca temporizadores propios).
  * Si el navegador bloquea el arranque (p. ej. iPhone en modo de bajo consumo), lo reintenta en el
  * primer toque, desplazamiento o tecla. Con movimiento reducido no hace nada: el hero empieza en pausa.
+ * Si la intro 3D está delante del hero (se entra arriba), no arranca: HeroExperience lo hace al revelarse.
  */
 export function heroStarterScript() {
   const stages = JSON.stringify(heroStages.map((s) => [s.start, s.end]));
@@ -33,6 +34,8 @@ for(i=0;i<tags.length;i++)tags[i].setAttribute("data-state",st(i+1,k));
 requestAnimationFrame(sync)}
 var E=["touchstart","pointerdown","keydown","wheel","scroll"];function retry(){E.forEach(function(e){removeEventListener(e,retry)});if(v.paused&&!v.dataset.userPaused){var q=v.play();if(q&&q.catch)q.catch(function(){})}}
 function go(){window.__faryHeroStarted=true;v.defaultPlaybackRate=sp;v.playbackRate=sp;var p=v.play();if(p&&p.catch)p.catch(function(){E.forEach(function(e){addEventListener(e,retry,{passive:true,once:true})})});sync()}
+var i3=d.querySelector(".intro3d"),hero=d.getElementById("inicio");
+if(i3&&hero&&hero.getBoundingClientRect().top>innerHeight*0.5)return;
 var seen=d.documentElement.classList.contains("intro-seen");
 var wait=seen?0:Math.max(0,2200-(performance.now()-(window.__faryIntroT0||0)));
 setTimeout(go,wait)})();`;

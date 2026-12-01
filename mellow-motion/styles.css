@@ -270,3 +270,16 @@ body.render #stage {
 .prod {
   position: absolute;
 }
+
+/* ------------------------------------------------------------------ recorridos (escritorio y móvil) */
+/* La página real se desplaza con --s (px CSS de la web) × --k (px del escenario por px CSS). */
+#stage .tour-page {
+  transform: translateY(calc(var(--s) * var(--k) * -1px));
+}
+/* Cabecera «sticky»: baja con la barra de demo hasta tocar el borde y ahí se queda. */
+#stage .tour-head {
+  top: max(0px, calc((var(--bar) - var(--s)) * var(--k) * 1px));
+}
+#stage .tour-dialog {
+  top: 0;
+}

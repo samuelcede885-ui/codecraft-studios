@@ -6,8 +6,9 @@
 ;(function () {
   const C = window.MELLOW_MOTION
   const CAP = window.MELLOW_CAPTURES
+  const TOUR = window.MELLOW_TOUR
   const { width: W, height: H, fps: FPS, duration: DURATION } = C.stage
-  const TOTAL_FRAMES = Math.round(FPS * DURATION) // 960
+  const TOTAL_FRAMES = Math.round(FPS * DURATION) // 1200 (40 s × 30 fps)
   const SAFE = C.safe
   const stage = document.getElementById('stage')
   const f = (n) => n / FPS // fotogramas → segundos (para escalonados)
@@ -94,6 +95,26 @@
     const root = el('div', 'phone', parent, { left: px(x), top: px(y), width: px(screenW + pad * 2), height: px(screenH + pad * 2), borderRadius: px(radius) })
     const screen = el('div', 'phone__screen', root, { left: px(pad), top: px(pad), width: px(screenW), height: px(screenH), borderRadius: px(radius - pad) })
     return { root, screen, sx: x + pad, sy: y + pad, sw: screenW, sh: screenH, k: screenW / 390 }
+  }
+
+  /**
+   * Pantalla con la página real que se desplaza dentro y la cabecera real superpuesta arriba
+   * (en la web es «sticky»: tras la barra de demo queda fija). El desplazamiento es la variable
+   * CSS --s (px CSS de la web), que anima la línea de tiempo. La ficha real se superpone al final.
+   */
+  function scrollingScreen(screen, pageImg, { cssW, barH, header, dialog }) {
+    const k = parseFloat(screen.style.width) / cssW // px del escenario por px CSS de la web
+    screen.style.setProperty('--k', String(k))
+    screen.style.setProperty('--bar', String(barH))
+    screen.style.setProperty('--s', '0')
+    pageImg.classList.add('tour-page')
+    const head = el('img', 'tour-head', screen)
+    head.src = header
+    head.alt = ''
+    const dlg = el('img', 'tour-dialog', screen, { opacity: 0 })
+    dlg.src = dialog
+    dlg.alt = ''
+    return { screen, page: pageImg, head, dialog: dlg, k }
   }
 
   /* ------------------------------------------------------------------ recursos y medidas */
@@ -187,43 +208,61 @@
       T.s5 = { s, wipe, inner, ring, disc, mag, t }
     }
 
-    /* ESCENA 6 · escritorio y móvil ---------------------------------------- */
+    /* ESCENA 6 · computadora: recorrido real de la web en escritorio (21–28 s) ---- */
     {
       const s = scene('s6')
       const panel = el('div', 'layer', s, { background: C.colors.ivory })
-      const lap = laptop(panel, { x: 84, y: 470, contentW: 760, src: C.assets.captures.desktopHero2 })
-      const ph = phone(panel, { x: 668, y: 990, screenW: 300, pad: 14, radius: 50 })
-      const strip = el('img', '', ph.screen)
-      strip.src = C.assets.captures.mobilePage
-      strip.alt = ''
-      const scrollTo = -(CAP.mobilePage.catalogTop - 16) * ph.k
+      const cam = el('div', 'layer', panel) // la laptop y su contenido se transforman juntos
+      const D = TOUR.desktop
+      // Laptop sola y grande: marco de 864 px (≈ 95 % del ancho útil de 912 px).
+      const lap = laptop(cam, { x: 108, y: 560, contentW: 828, src: C.assets.captures.tourDesktop.page })
+      const tour = scrollingScreen(lap.screen, lap.img, { cssW: D.w, barH: D.barH, header: C.assets.captures.tourDesktop.header, dialog: C.assets.captures.tourDesktop.dialog })
+      // Toque sobre «Detalles» de Tiramisú, en coordenadas de la pantalla (dentro de la cámara).
+      const tap = el('div', 'tap', cam, { left: px(lap.cx + (D.tap.x + D.tap.w / 2) * tour.k), top: px(lap.cy + (D.tap.y + D.tap.h / 2) * tour.k), opacity: 0 })
+      const screenCx = lap.cx + lap.cw / 2
+      const screenCy = lap.cy + lap.ch / 2
       const t = title(panel, C.text.s6.title, { top: 170 })
-      T.s6 = { s, panel, lap, ph, strip, scrollTo, t }
+      T.s6 = { s, panel, cam, lap, tour, tap, screenCx, screenCy, t }
     }
 
-    /* ESCENA 7 · cierre ------------------------------------------------------ */
+    /* ESCENA 7 · celular: recorrido real de la web móvil (28–35 s) --------------- */
     {
       const s = scene('s7')
-      const p6 = T.s6.ph
-      const cx = p6.sx + p6.sw / 2
-      const cy = p6.sy + p6.sh / 2
+      const bg = el('div', 'layer', s, { background: C.colors.ivory, opacity: 0 })
+      const M = TOUR.mobile
+      // Teléfono solo y centrado: 1200 px de alto (≈ 76 % de la altura útil de 1580 px).
+      const ph = phone(s, { x: 253, y: 340, screenW: 538, pad: 18, radius: 78 })
+      const page = el('img', '', ph.screen)
+      page.src = C.assets.captures.tourMobile.page
+      page.alt = ''
+      const tour = scrollingScreen(ph.screen, page, { cssW: M.w, barH: M.barH, header: C.assets.captures.tourMobile.header, dialog: C.assets.captures.tourMobile.dialog })
+      const tap = el('div', 'tap', s, { left: px(ph.sx + (M.tap.x + M.tap.w / 2) * tour.k), top: px(ph.sy + (M.tap.y + M.tap.h / 2) * tour.k), opacity: 0 })
+      T.s7 = { s, bg, ph, tour, tap }
+    }
+
+    /* ESCENA 8 · cierre (el mismo de la versión aprobada, ahora a 35–40 s) --------- */
+    {
+      const s = scene('s8')
+      const p7 = T.s7.ph
+      const cx = p7.sx + p7.sw / 2
+      const cy = p7.sy + p7.sh / 2
       const wipe = el('div', 'wipe', s, { width: px(3300), height: px(3300), left: px(cx - 1650), top: px(cy - 1650), background: C.colors.ivory })
       const arc = el('div', 'disc', s, { width: px(1500), height: px(1500), left: px(-210), top: px(1380) })
       const mark = el('div', 'wordmark', s, { top: px(560) })
-      mark.textContent = C.text.s7.wordmark
-      const t = title(s, C.text.s7.title, { top: 660, size: 110 })
-      const sb = sub(s, C.text.s7.sub, { top: 0 })
-      T.s7 = { s, wipe, arc, mark, t, sb }
+      mark.textContent = C.text.s8.wordmark
+      const t = title(s, C.text.s8.title, { top: 660, size: 110 })
+      const sb = sub(s, C.text.s8.sub, { top: 0 })
+      T.s8 = { s, wipe, arc, mark, t, sb }
     }
   }
 
   /* ------------------------------------------------------------------ maquetación tipográfica */
   function layoutType() {
-    ;[T.s1.t, T.s2.t, T.s3.t, ...T.s4.steps, T.s5.t, T.s6.t, T.s7.t].forEach(fitTitle)
+    ;[T.s1.t, T.s2.t, T.s3.t, ...T.s4.steps, T.s5.t, T.s6.t, T.s8.t].forEach(fitTitle)
     // Secundarios bajo su titular.
     const below = (t, gap) => t.node.offsetTop + t.node.offsetHeight + gap
     T.s1.sb.node.style.top = px(below(T.s1.t, 34))
-    T.s7.sb.node.style.top = px(below(T.s7.t, 34))
+    T.s8.sb.node.style.top = px(below(T.s8.t, 34))
     T.s4.sb.node.style.top = px(below(T.s4.steps[0], 8))
   }
 
@@ -249,8 +288,8 @@
   function buildTimeline() {
     tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } })
     // Estado inicial explícito de todo lo que se anima (para que cualquier fotograma sea reproducible).
-    const allInners = [T.s1.t, T.s2.t, T.s3.t, ...T.s4.steps, T.s5.t, T.s6.t, T.s7.t].flatMap((t) => t.inners)
-    gsap.set([...allInners, ...T.s1.sb.inners, ...T.s4.sb.inners, ...T.s7.sb.inners], { yPercent: 115 })
+    const allInners = [T.s1.t, T.s2.t, T.s3.t, ...T.s4.steps, T.s5.t, T.s6.t, T.s8.t].flatMap((t) => t.inners)
+    gsap.set([...allInners, ...T.s1.sb.inners, ...T.s4.sb.inners, ...T.s8.sb.inners], { yPercent: 115 })
 
     /* ESCENA 1 · 0–3 s ------------------------------------------------------ */
     const s1 = T.s1
@@ -337,37 +376,67 @@
     tl.fromTo(s5.mag.wrap, { y: 110, opacity: 0 }, { y: 0, opacity: 1, duration: 0.75, ease: 'power3.out', immediateRender: false }, 18.25)
     tl.fromTo(s5.ring, { scale: 0.96, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'power2.out', immediateRender: false }, 18.45)
 
-    /* ESCENA 6 · 21–27 s ---------------------------------------------------- */
+    /* ESCENA 6 · computadora · 21–28 s ---------------------------------------- */
+    // Orden: se reconoce la laptop → se acerca → se recorre la página → se abre una ficha → pausa.
     const s6 = T.s6
-    windowOf(s6.s, 21.0, 27.85)
+    const D = TOUR.desktop
+    windowOf(s6.s, 21.0, 28.4)
+    // Entrada conservada de la versión aprobada: el panel marfil sube sobre la escena borgoña.
     tl.fromTo(s6.panel, { y: H }, { y: 0, duration: 0.6, ease: 'power3.inOut', immediateRender: false }, 21.0)
     tl.fromTo(s5.inner, { y: 0 }, { y: -420, duration: 0.6, ease: 'power3.inOut', immediateRender: false }, 21.0)
     reveal(s6.t.inners, 21.5)
     tl.fromTo(s6.lap.root, { y: 140, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', immediateRender: false }, 21.7)
-    tl.fromTo(s6.ph.root, { x: 420, opacity: 0 }, { x: 0, opacity: 1, duration: 0.65, ease: 'power3.out', immediateRender: false }, 22.35)
-    tl.fromTo(s6.strip, { y: 0 }, { y: s6.scrollTo, duration: 1.8, ease: 'power2.inOut', immediateRender: false }, 23.6)
+    // Pausa para reconocer la portada (22,3–23,0); el titular se retira con su máscara.
+    conceal(s6.t.inners, 22.75)
+    // Acercamiento al área de pantalla: el marco y la pantalla escalan juntos.
+    gsap.set(s6.cam, { transformOrigin: `${s6.screenCx}px ${s6.screenCy}px` })
+    tl.fromTo(s6.cam, { scale: 1, y: 0 }, { scale: 1.25, y: 960 - s6.screenCy, duration: 0.65, ease: 'power2.inOut', immediateRender: false }, 23.0)
+    // Desplazamiento real hasta el catálogo, con una pausa en su titular y otra sobre las tarjetas.
+    tl.fromTo(s6.tour.screen, { '--s': 0 }, { '--s': D.stops[0], duration: 0.9, ease: 'power2.inOut', immediateRender: false }, 23.7)
+    tl.fromTo(s6.tour.screen, { '--s': D.stops[0] }, { '--s': D.stops[1], duration: 0.75, ease: 'power2.inOut', immediateRender: false }, 24.9)
+    // Ficha real de Tiramisú: toque en «Detalles» y la ficha aparece como en la web.
+    tap(s6.tap, 25.95, 26.25)
+    tl.fromTo(s6.tour.dialog, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power1.out', immediateRender: false }, 26.25)
+    // Salida: desplazamiento conectado hacia la izquierda mientras entra el teléfono.
+    tl.fromTo(s6.cam, { x: 0 }, { x: -1180, duration: 0.65, ease: 'power3.inOut', immediateRender: false }, 27.7)
 
-    /* ESCENA 7 · 27–32 s ---------------------------------------------------- */
+    /* ESCENA 7 · celular · 28–35 s ---------------------------------------------- */
+    // Orden: entra el teléfono → pausa en la portada → recorrido con pausas → ficha → pausa.
     const s7 = T.s7
-    windowOf(s7.s, 27.0, DURATION)
-    tl.fromTo(s7.wipe, { scale: 0 }, { scale: 1, duration: 0.8, ease: 'power2.inOut', immediateRender: false }, 27.0)
-    tl.fromTo(s7.arc, { y: 640 }, { y: 0, duration: 0.8, ease: 'power3.out', immediateRender: false }, 27.55)
-    tl.fromTo(s7.mark, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', immediateRender: false }, 27.85)
-    reveal(s7.t.inners, 28.05)
-    reveal(s7.sb.inners, 28.6, { dur: 0.42 })
-    // Fin del movimiento (≤ 29,3 s). De 30 a 32 s el encuadre queda completamente quieto.
+    const M = TOUR.mobile
+    windowOf(s7.s, 27.7, 35.85)
+    tl.fromTo(s7.ph.root, { x: 1180 }, { x: 0, duration: 0.65, ease: 'power3.inOut', immediateRender: false }, 27.7)
+    tl.set(s7.bg, { opacity: 1 }, 28.4) // mismo marfil: sustituye al fondo de la escena anterior sin cambio visible
+    // Recorrido del catálogo: titular + Chocolate → Lemon Pie → Magnolia, con pausas breves.
+    tl.fromTo(s7.tour.screen, { '--s': 0 }, { '--s': M.stops[0], duration: 0.7, ease: 'power2.inOut', immediateRender: false }, 30.0)
+    tl.fromTo(s7.tour.screen, { '--s': M.stops[0] }, { '--s': M.stops[1], duration: 0.65, ease: 'power2.inOut', immediateRender: false }, 31.05)
+    tl.fromTo(s7.tour.screen, { '--s': M.stops[1] }, { '--s': M.stops[2], duration: 0.7, ease: 'power2.inOut', immediateRender: false }, 32.05)
+    // Ficha real de Magnolia.
+    tap(s7.tap, 32.95, 33.25)
+    tl.fromTo(s7.tour.dialog, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power1.out', immediateRender: false }, 33.25)
+
+    /* ESCENA 8 · cierre · 35–40 s (composición y animación de la versión aprobada) ---- */
+    const s8 = T.s8
+    windowOf(s8.s, 35.0, DURATION)
+    tl.fromTo(s8.wipe, { scale: 0 }, { scale: 1, duration: 0.8, ease: 'power2.inOut', immediateRender: false }, 35.0)
+    tl.fromTo(s8.arc, { y: 640 }, { y: 0, duration: 0.8, ease: 'power3.out', immediateRender: false }, 35.55)
+    tl.fromTo(s8.mark, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', immediateRender: false }, 35.85)
+    reveal(s8.t.inners, 36.05)
+    reveal(s8.sb.inners, 36.6, { dur: 0.42 })
+    // Fin del movimiento (≤ 37,3 s). De 38 a 40 s el encuadre queda completamente quieto.
     tl.set({}, {}, DURATION)
     // Estado inicial de los elementos que entran con fromTo.
     gsap.set([s2.lap.root], { y: 760, opacity: 0 })
     gsap.set([s4.ph.root], { y: 1000 })
-    gsap.set([s5.wipe, s7.wipe], { scale: 0 })
+    gsap.set([s5.wipe, s8.wipe], { scale: 0 })
     gsap.set([s5.disc], { y: 760 })
     gsap.set([s5.mag.wrap], { opacity: 0, y: 110 })
     gsap.set([s5.ring], { opacity: 0 })
     gsap.set([s6.panel], { y: H })
-    gsap.set([s6.lap.root, s6.ph.root, s7.mark], { opacity: 0 })
-    gsap.set([s1.arc, s7.arc], { y: 640 })
-    gsap.set([s4.taps], { opacity: 0 })
+    gsap.set([s6.lap.root, s8.mark], { opacity: 0 })
+    gsap.set([s7.ph.root], { x: 1180 })
+    gsap.set([s1.arc, s8.arc], { y: 640 })
+    gsap.set([s4.taps, s6.tap, s7.tap], { opacity: 0 })
     gsap.set([choc.shadow], { opacity: 0 })
     gsap.set([s2.choco.wrap, s2.veil], { opacity: 0 })
   }
@@ -380,9 +449,19 @@
   }
 
   /** Dibuja exactamente el fotograma indicado (0–959). */
+  const RENDER_MODE = new URLSearchParams(location.search).has('render')
   function renderFrame(frame) {
     const fr = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(frame)))
     tl.seek(fr / FPS, false)
+    if (RENDER_MODE) {
+      // Exportación: se reconstruyen las capas del escenario en cada fotograma para que Chromium
+      // no reutilice la rasterización (escala, teselas) del fotograma anterior. Así el resultado
+      // depende solo del número de fotograma, no del camino por el que se llegó a él.
+      stage.style.display = 'none'
+      void stage.offsetHeight
+      stage.style.display = ''
+      void stage.offsetHeight
+    }
     return fr
   }
 

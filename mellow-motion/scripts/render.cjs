@@ -21,7 +21,9 @@ fs.mkdirSync(OUT_DIR, { recursive: true })
 
 ;(async () => {
   const server = await start(4399)
-  const browser = await chromium.launch()
+  // Raster por software y repintado completo: así un fotograma sale idéntico aunque se llegue a él
+  // desde otro punto de la línea de tiempo (con GPU, Chromium reutilizaba teselas de otra escala).
+  const browser = await chromium.launch({ args: ['--disable-gpu', '--disable-partial-raster', '--disable-gpu-compositing'] })
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 })
   page.on('pageerror', (e) => console.error('[página]', e.message))
   await page.goto('http://localhost:4399/?render=1')

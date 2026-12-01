@@ -1,10 +1,10 @@
 /**
  * Configuración central de la pieza. Textos, colores, recursos y tiempos se editan aquí.
- * Tiempos en segundos sobre la línea de tiempo maestra (30 fps · 32 s · 960 fotogramas).
+ * Tiempos en segundos sobre la línea de tiempo maestra (30 fps · 40 s · 1200 fotogramas).
  * Solo las cadenas de `text` aparecen en pantalla; todo lo demás es dirección de animación.
  */
 window.MELLOW_MOTION = {
-  stage: { width: 1080, height: 1920, fps: 30, duration: 32 },
+  stage: { width: 1080, height: 1920, fps: 30, duration: 40 },
   // Márgenes de composición (no son medidas oficiales de ninguna plataforma).
   safe: { x: 84, top: 140, bottom: 200 },
 
@@ -29,8 +29,9 @@ window.MELLOW_MOTION = {
     s3: { title: ['Cada sabor,', 'su momento.'] },
     s4: { steps: ['Elige.', 'Añade.', 'Revisa.'], sub: 'Flujo de demostración.' },
     s5: { title: ['La esencia de Mellow,', 'en cada detalle.'] },
-    s6: { title: ['Mellow,', 'en cada pantalla.'] },
-    s7: { wordmark: 'MELLOW', title: ['¿La vemos', 'en acción?'], sub: 'Propuesta web para Mellow · Fary Labs.' },
+    s6: { title: ['Mellow,', 'en cada pantalla.'] }, // se muestra al entrar la laptop y luego se retira
+    // s7 (recorrido móvil): sin rótulos; la interfaz es la protagonista.
+    s8: { wordmark: 'MELLOW', title: ['¿La vemos', 'en acción?'], sub: 'Propuesta web para Mellow · Fary Labs.' },
   },
 
   // Recursos locales (copias de la web; la web original no se modifica).
@@ -44,8 +45,17 @@ window.MELLOW_MOTION = {
     },
     captures: {
       desktopHero: 'assets/captures/desktop-hero.png', // portada real, Chocolate al frente (1440×900 @2×)
-      desktopHero2: 'assets/captures/desktop-hero-2.png', // portada real, Lemon Pie al frente
-      mobilePage: 'assets/captures/mobile-page.png', // página móvil real, portada → catálogo (390 px @2×)
+      // Recorridos reales (scripts/capture-tour.cjs): página completa, cabecera fija y ficha abierta.
+      tourDesktop: {
+        page: 'assets/captures/tour-desktop-page.png', // 1440 px @2×, portada → catálogo
+        header: 'assets/captures/tour-desktop-header.png',
+        dialog: 'assets/captures/tour-desktop-dialog.png', // ficha de Tiramisú sobre el catálogo
+      },
+      tourMobile: {
+        page: 'assets/captures/tour-mobile-page.png', // 390 px @2×, portada → Magnolia
+        header: 'assets/captures/tour-mobile-header.png',
+        dialog: 'assets/captures/tour-mobile-dialog.png', // ficha de Magnolia
+      },
       flow: [
         'assets/captures/flow-0-ficha.png', // ficha de Pavlova abierta
         'assets/captures/flow-1-elige.png', // Dulce de leche elegido (REF 40.00)
@@ -62,11 +72,12 @@ window.MELLOW_MOTION = {
     s3: [8, 12],
     s4: [12, 17],
     s5: [17, 21],
-    s6: [21, 27],
-    s7: [27, 32],
+    s6: [21, 28], // computadora
+    s7: [28, 35], // celular
+    s8: [35, 40], // cierre
   },
   // Todo el movimiento termina aquí; desde este instante el encuadre queda quieto.
-  lastMotionAt: 29.3,
+  lastMotionAt: 37.3,
 
   type: { titleMax: 110, titleMin: 76, sub: 38 },
 }

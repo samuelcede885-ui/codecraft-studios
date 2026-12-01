@@ -6,7 +6,8 @@
   "scripts": {
     "preview": "node scripts/serve.cjs 4321",
     "capture": "node scripts/capture-web.cjs http://localhost:4173/",
-    "stills": "node scripts/render.cjs --stills 0,90,240,360,510,630,810,959",
+    "stills": "node scripts/render.cjs --stills 0,90,240,360,510,630,700,790,870,990,1050,1199",
+    "capture:tour": "node scripts/capture-tour.cjs http://localhost:4173/",
     "render": "node scripts/render.cjs"
   },
   "devDependencies": {

@@ -12,11 +12,12 @@ const lato = Lato({ subsets: ["latin"], weight: ["700", "900"], variable: "--fon
 const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-gm-display", display: "swap", preload: false });
 const oswald = Oswald({ subsets: ["latin"], weight: ["300", "400"], variable: "--font-gm-ui", display: "swap", preload: false });
 
-// Antes del primer pintado: guarda el instante de inicio de la intro y la omite si ya se vio
-// en esta sesión o si se pide menos movimiento. Al recargar o volver a abrir la página se empieza
-// siempre arriba (en el hero): el navegador no restaura el scroll ni salta a un ancla que quedó en
-// la dirección (#planes…). Un enlace que trae ancla a propósito (/#cotizacion) sí se respeta.
-const introScript = `window.__faryIntroT0=performance.now();try{if(sessionStorage.getItem("fary-intro-seen")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-seen")}catch(e){}try{history.scrollRestoration="manual";var n=performance.getEntriesByType("navigation")[0];if(location.hash&&n&&n.type!=="navigate")history.replaceState(history.state,"",location.pathname+location.search)}catch(e){}`;
+// Antes del primer pintado: al recargar o volver a abrir la página se empieza siempre arriba (en la
+// laptop): el navegador no restaura el scroll ni salta a un ancla que quedó en la dirección (#planes…).
+// Un enlace que trae ancla a propósito (/#cotizacion) sí se respeta. Además, con menos movimiento,
+// ahorro de datos o poca memoria se marca `no-intro3d`: la intro 3D no se muestra y el hero (con el
+// render de la misma laptop) es lo primero, sin saltos de diseño al cargar.
+const headScript = `try{history.scrollRestoration="manual";var n=performance.getEntriesByType("navigation")[0];if(location.hash&&n&&n.type!=="navigate")history.replaceState(history.state,"",location.pathname+location.search)}catch(e){}try{var c=navigator.connection,m=navigator.deviceMemory;if(matchMedia("(prefers-reduced-motion: reduce)").matches||(c&&c.saveData)||(m!==undefined&&m<3))document.documentElement.classList.add("no-intro3d")}catch(e){}`;
 
 const title = "Fary Labs — Transformamos ideas en productos digitales";
 
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: introScript }} />
+        <script dangerouslySetInnerHTML={{ __html: headScript }} />
       </head>
       <body>
         <a href="#contenido" className="skip-link">

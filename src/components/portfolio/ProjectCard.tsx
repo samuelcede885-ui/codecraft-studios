@@ -8,6 +8,7 @@ import { ArrowRight } from "../Icon";
 import { assetUrl } from "@/lib/assets";
 import { ProjectPreviewVideo } from "./ProjectPreviewVideo";
 import { withBase } from "@/lib/paths";
+import { claimPlayback, releasePlayback } from "@/lib/media";
 
 /** Solo un preview a la vez en toda la página. */
 let playing: HTMLVideoElement | null = null;
@@ -49,13 +50,16 @@ export function ProjectCard({ project, index, hidden, shifted, onPlay }: Props) 
   const bar = useRef<HTMLSpanElement>(null);
   const raf = useRef(0);
 
-  // Mientras suena el preview: tiempo restante y línea de progreso, leídos del propio video.
+  // Mientras suena el preview: tiempo restante y línea de progreso, leídos del propio video. Sin una
+  // duración válida (algunos navegadores la conocen tarde) la etiqueta no muestra un 00:00 falso.
   function tick() {
     const v = video.current;
-    if (v && v.duration) {
+    const ok = !!v && Number.isFinite(v.duration) && v.duration > 0;
+    if (ok && v) {
       if (time.current) time.current.textContent = clock(v.duration - v.currentTime);
       if (bar.current) bar.current.style.transform = `scaleX(${v.currentTime / v.duration})`;
     }
+    frame.current?.toggleAttribute("data-timed", ok);
     raf.current = requestAnimationFrame(tick);
   }
 
@@ -68,7 +72,10 @@ export function ProjectCard({ project, index, hidden, shifted, onPlay }: Props) 
     if (!v) return;
     v.pause();
     v.currentTime = 0;
-    if (playing === v) playing = null;
+    if (playing === v) {
+      playing = null;
+      releasePlayback(v);
+    }
   }
 
   const hasPreview = !!project.previewVideo;
@@ -86,6 +93,7 @@ export function ProjectCard({ project, index, hidden, shifted, onPlay }: Props) 
     if (!v) return;
     if (playing && playing !== v) playing.pause();
     playing = v;
+    claimPlayback(v);
     v.play().catch(() => undefined);
   }
 
@@ -150,7 +158,7 @@ export function ProjectCard({ project, index, hidden, shifted, onPlay }: Props) 
         )}
         <span className="tile__status">{typeLabel(project)}</span>
         <span className="tile__live" aria-hidden="true">
-          PREVIEW <time ref={time}>00:00</time>
+          PREVIEW <time ref={time} />
         </span>
         <span className="tile__progress" ref={bar} aria-hidden="true" />
       </div>

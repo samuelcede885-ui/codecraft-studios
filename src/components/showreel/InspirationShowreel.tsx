@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { claimPlayback, releasePlayback } from "@/lib/media";
 import { getProject, typeLabel, videoBase } from "@/data/projects";
 import { track } from "@/lib/analytics";
 import { assetUrl } from "@/lib/assets";
@@ -59,6 +60,7 @@ export function InspirationShowreel() {
     if (!d) return;
     if (open && !d.open) {
       d.showModal();
+      claimPlayback(null);
       window.dispatchEvent(new CustomEvent("fary:scroll-lock", { detail: true }));
     }
     if (!open && d.open) d.close();
@@ -108,6 +110,7 @@ export function InspirationShowreel() {
 
   function onClose() {
     Object.values(videos.current).forEach((v) => v?.pause());
+    releasePlayback(null);
     window.dispatchEvent(new CustomEvent("fary:scroll-lock", { detail: false }));
     setOpen(false);
   }

@@ -14,7 +14,6 @@ for (const w of widths) {
   for (const path of pages) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, reducedMotion: "reduce" });
     const p = await ctx.newPage();
-    await p.addInitScript(() => sessionStorage.setItem("fary-intro-seen", "1"));
     await p.goto(BASE + path, { waitUntil: "networkidle" });
     await p.waitForTimeout(1500);
     // Con movimiento reducido no hay pin ni apariciones: el layout final, sin animaciones de por medio.

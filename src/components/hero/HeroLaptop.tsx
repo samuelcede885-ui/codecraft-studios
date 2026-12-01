@@ -1,34 +1,46 @@
-import type { Ref } from "react";
-import { heroStages } from "@/data/heroStages";
+import type { CSSProperties, Ref } from "react";
 import { assetUrl } from "@/lib/assets";
-import { LaptopFrame } from "./LaptopFrame";
-import { stageState } from "./HeroStage";
+import device from "@/data/heroDevice.json";
 
 /**
- * Versión ligera del recorrido por Bunzo Burgers (960 px, 20 fps; a HERO_SPEED = 1,5 se ve a 30 fps).
- * Se graba con scripts/record-hero-bunzo.mjs.
+ * Video del recorrido por Bunzo Burgers (concepto): 1280 px en pantallas grandes y 960 px en el
+ * resto, a 20 fps (a HERO_SPEED = 1,5 se ve a 30 fps). Se graba con scripts/record-hero-bunzo.mjs.
  */
 export const HERO_VIDEO = "/projects/bunzo/hero";
+export const HERO_VIDEO_HD = "/projects/bunzo/hero-hd";
 export const HERO_POSTER = "/projects/bunzo/poster.webp";
 
 /**
- * Laptop fija del hero: etiqueta editorial de la etapa encima y, en la pantalla, el video del
- * recorrido. Mientras carga se ve su póster (el primer fotograma), sin saltos. Solo precarga los
- * metadatos: el hero está detrás de la intro 3D, que pide el video completo al cargarse (warmUp).
+ * Laptop del hero: el render fotográfico de la misma laptop 3D de la intro (misma pose final,
+ * public/intro3d/laptop-front*.webp, generado con scripts/capture-intro3d.mjs) y, en su pantalla,
+ * el video. La intro 3D aterriza exactamente aquí. No se mueve: solo cambia el video.
+ * Solo precarga los metadatos: la intro 3D pide el video completo al cargarse.
  */
-export function HeroLaptop({ stage, videoRef }: { stage: number; videoRef: Ref<HTMLVideoElement> }) {
+export function HeroLaptop({ videoRef }: { videoRef: Ref<HTMLVideoElement> }) {
+  const s = device.screen;
+  const style = {
+    "--device-ratio": `${device.width} / ${device.height}`,
+    "--scr-x": `${(s.x / device.width) * 100}%`,
+    "--scr-y": `${(s.y / device.height) * 100}%`,
+    "--scr-w": `${(s.w / device.width) * 100}%`,
+    "--scr-h": `${(s.h / device.height) * 100}%`,
+  } as CSSProperties;
   return (
-    <div className="zone zone--device">
-      <div className="hero-tags" aria-hidden="true">
-        {heroStages.map((s, i) =>
-          s.tag ? (
-            <span key={s.tag} className="hero-tag" data-state={stageState(i, stage)}>
-              {s.tag}
-            </span>
-          ) : null,
-        )}
-      </div>
-      <LaptopFrame>
+    <div className="hero-device" style={style}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- export estático sin optimizador de imágenes */}
+      <img
+        className="hero-device__img"
+        src={assetUrl("/intro3d/laptop-front-1600.webp")}
+        srcSet={`${assetUrl("/intro3d/laptop-front-1600.webp")} 1600w, ${assetUrl("/intro3d/laptop-front.webp")} ${device.width}w`}
+        sizes="(min-width: 1100px) 980px, 94vw"
+        width={device.width}
+        height={device.height}
+        alt=""
+        /* Con la intro 3D, el hero queda varias pantallas más abajo: que no compita con el póster. */
+        loading="lazy"
+        decoding="async"
+      />
+      <div className="hero-device__screen">
         <video
           ref={videoRef}
           className="hero-video"
@@ -36,18 +48,27 @@ export function HeroLaptop({ stage, videoRef }: { stage: number; videoRef: Ref<H
           playsInline
           loop
           preload="metadata"
-          poster={assetUrl(HERO_POSTER)}
+          /* El póster se asigna al acercarse el hero (ver showHeroPoster): con la intro 3D delante no
+             compite con la primera imagen. */
+          data-poster={assetUrl(HERO_POSTER)}
           disablePictureInPicture
           disableRemotePlayback
-          aria-hidden="true"
+          aria-label="Recorrido por Bunzo Burgers, concepto de restaurante diseñado por Fary Labs"
           tabIndex={-1}
         >
-          {/* MP4 (H.264) primero: en iPhone se decodifica por hardware y arranca sin tirones;
-              la versión WebM queda de respaldo. */}
+          {/* MP4 (H.264) primero: en iPhone se decodifica por hardware. La versión de 1280 px solo en
+              pantallas grandes, donde se nota. */}
+          <source src={assetUrl(`${HERO_VIDEO_HD}.mp4`)} type="video/mp4" media="(min-width: 900px)" />
+          <source src={assetUrl(`${HERO_VIDEO_HD}.webm`)} type="video/webm" media="(min-width: 900px)" />
           <source src={assetUrl(`${HERO_VIDEO}.mp4`)} type="video/mp4" />
           <source src={assetUrl(`${HERO_VIDEO}.webm`)} type="video/webm" />
         </video>
-      </LaptopFrame>
+      </div>
     </div>
   );
+}
+
+/** Asigna el póster del video del hero (idempotente). */
+export function showHeroPoster(v: HTMLVideoElement | null) {
+  if (v && !v.getAttribute("poster") && v.dataset.poster) v.poster = v.dataset.poster;
 }

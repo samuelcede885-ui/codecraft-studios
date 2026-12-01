@@ -28,7 +28,7 @@ export function RecordStage() {
       const r = q.get("reel") as ReelId | null;
       setId(r && r in reelScreens ? r : "gramercy");
     }
-    document.documentElement.classList.add("intro-seen", "is-recording");
+    document.documentElement.classList.add("is-recording");
   }, []);
 
   if (cover)

@@ -47,6 +47,11 @@
   box-sizing: border-box;
 }
 
+/* Menú móvil o diálogo abierto: el fondo no se desplaza. */
+.scroll-locked body {
+  overflow: hidden;
+}
+
 /* Lenis (scroll suave) */
 html.lenis,
 html.lenis body {

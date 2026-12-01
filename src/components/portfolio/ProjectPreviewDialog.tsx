@@ -6,6 +6,7 @@ import { selectQuoteReference } from "@/lib/quote";
 import { trackAttrs } from "@/lib/analytics";
 import { ArrowRight } from "../Icon";
 import { ProjectPreviewVideo } from "./ProjectPreviewVideo";
+import { claimPlayback, releasePlayback } from "@/lib/media";
 import { withBase } from "@/lib/paths";
 
 /**
@@ -20,11 +21,13 @@ export function ProjectPreviewDialog({ project, onClose }: { project: Project | 
     if (!d) return;
     if (project && !d.open) {
       d.showModal();
+      claimPlayback(null);
       window.dispatchEvent(new CustomEvent("fary:scroll-lock", { detail: true }));
     } else if (!project && d.open) d.close();
   }, [project]);
 
   function close() {
+    releasePlayback(null);
     window.dispatchEvent(new CustomEvent("fary:scroll-lock", { detail: false }));
     onClose();
   }

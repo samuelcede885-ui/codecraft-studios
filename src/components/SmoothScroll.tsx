@@ -36,10 +36,6 @@ export function SmoothScroll() {
     const lenis = new Lenis({ lerp: 0.14, wheelMultiplier: 0.9, anchors: { offset: -88 } });
     const raf = (time: number) => lenis.raf(time * 1000);
 
-    // Durante la intro el scroll queda quieto; se libera al terminar.
-    const resume = () => lenis.start();
-    if (!window.__faryIntroDone && !document.documentElement.classList.contains("intro-seen")) lenis.stop();
-    window.addEventListener("fary:intro-done", resume);
     // Menú móvil abierto: el fondo no se desplaza.
     const onLock = (e: Event) => ((e as CustomEvent<boolean>).detail ? lenis.stop() : lenis.start());
     window.addEventListener("fary:scroll-lock", onLock);
@@ -49,7 +45,6 @@ export function SmoothScroll() {
     gsap.ticker.lagSmoothing(0);
 
     return () => {
-      window.removeEventListener("fary:intro-done", resume);
       window.removeEventListener("fary:scroll-lock", onLock);
       gsap.ticker.remove(raf);
       lenis.destroy();

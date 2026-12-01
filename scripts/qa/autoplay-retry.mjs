@@ -5,7 +5,6 @@ const BASE = process.argv[2] || process.env.BASE || "http://localhost:4300/codec
 const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 await p.addInitScript(() => {
-  sessionStorage.setItem("fary-intro-seen", "1");
   const real = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () { return navigator.userActivation?.isActive ? real.call(this) : Promise.reject(new DOMException("blocked", "NotAllowedError")); };
 });

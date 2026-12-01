@@ -7,6 +7,9 @@ import { ArrowRight } from "./Icon";
 import { MobileMenu } from "./MobileMenu";
 import { withBase } from "@/lib/paths";
 
+/** Secciones de fondo oscuro: sobre ellas, la cabecera usa su versión oscura (sin franja gris). */
+const DARK_SECTIONS = ["#planes", "#contacto"];
+
 /** `home`: en la portada los enlaces son anclas; en otras páginas (fichas de proyecto) vuelven a la portada. */
 export function Header({ home = true }: { home?: boolean }) {
   const base = home ? "" : withBase("/");
@@ -48,7 +51,7 @@ export function Header({ home = true }: { home?: boolean }) {
     <>
       <header
         className={`header ${scrolled ? "is-scrolled" : ""} ${open ? "is-open" : ""} ${
-          active === "#contacto" && !open ? "is-dark" : ""
+          DARK_SECTIONS.includes(active) && !open ? "is-dark" : ""
         }`}
       >
         <div className="header__inner">

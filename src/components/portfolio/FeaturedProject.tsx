@@ -1,5 +1,6 @@
 "use client";
 
+import { MEDIA_CLAIM, MEDIA_RELEASE } from "@/lib/media";
 import { useEffect, useRef, useState } from "react";
 import { CONCEPT_NOTE, coverOf, fullVideoOf, posterOf, projects, typeLabel, videoBase, type Project } from "@/data/projects";
 import { track, trackAttrs } from "@/lib/analytics";
@@ -23,6 +24,23 @@ export function FeaturedProject() {
   const [paused, setPaused] = useState(false); // pausa elegida por la persona
   const pausedRef = useRef(false);
   const visible = useRef(false);
+  // El póster y los metadatos del video se piden al acercarse: la sección está lejos del inicio y
+  // no debe competir con la primera imagen de la página.
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = media.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        setNear(true);
+        io.disconnect();
+      },
+      { rootMargin: "150% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // Medición: el destacado cuenta como visto con la mitad en pantalla (una vez).
   useEffect(() => {
@@ -47,16 +65,34 @@ export function FeaturedProject() {
       pausedRef.current = true;
       setPaused(true);
     }
+    // Cede el paso a cualquier otro video del portafolio (un preview, la vista previa, el showreel)
+    // y vuelve cuando ese termina, si sigue a la vista.
+    let yielded = false;
     const io = new IntersectionObserver(
       ([e]) => {
         visible.current = e.intersectionRatio >= 0.5;
-        if (visible.current && !pausedRef.current) v.play().catch(() => undefined);
+        if (visible.current && !pausedRef.current && !yielded) v.play().catch(() => undefined);
         else if (!e.isIntersecting || e.intersectionRatio < 0.2) v.pause();
       },
       { threshold: [0, 0.2, 0.5] },
     );
     io.observe(v);
-    return () => io.disconnect();
+    const onClaim = (e: Event) => {
+      if ((e as CustomEvent<HTMLVideoElement>).detail === v) return;
+      yielded = true;
+      v.pause();
+    };
+    const onRelease = () => {
+      yielded = false;
+      if (visible.current && !pausedRef.current) v.play().catch(() => undefined);
+    };
+    window.addEventListener(MEDIA_CLAIM, onClaim);
+    window.addEventListener(MEDIA_RELEASE, onRelease);
+    return () => {
+      io.disconnect();
+      window.removeEventListener(MEDIA_CLAIM, onClaim);
+      window.removeEventListener(MEDIA_RELEASE, onRelease);
+    };
   }, []);
 
   function toggle() {
@@ -89,8 +125,8 @@ export function FeaturedProject() {
               muted
               loop
               playsInline
-              preload="metadata"
-              poster={assetUrl(posterOf(project))}
+              preload={near ? "metadata" : "none"}
+              poster={near ? assetUrl(posterOf(project)) : undefined}
               disablePictureInPicture
               disableRemotePlayback
               aria-label={`Recorrido por ${project.name}: ${project.description}`}

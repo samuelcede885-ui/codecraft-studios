@@ -1,14 +1,11 @@
 @import "tailwindcss";
 
 /* Estilos por módulo (ver src/styles):
-   base · intro · header · laptop · story (hero + historia) · screens (pantallas) · sections · form
+   base · intro3d · header · hero · screens (pantallas) · sections · plans · form
    (covers.css solo lo usan las portadas de /grabar: se importa en covers/Covers.tsx) */
 @import "../styles/base.css";
-@import "../styles/intro.css";
 @import "../styles/intro3d.css";
 @import "../styles/header.css";
-@import "../styles/laptop.css";
-@import "../styles/story.css";
 @import "../styles/hero.css";
 @import "../styles/screens.css";
 @import "../styles/sections.css";

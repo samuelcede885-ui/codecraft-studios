@@ -1,18 +1,21 @@
 /* Intro 3D (src/components/intro3d): sección alta con un escenario fijo (ScrollTrigger pin).
-   El hero queda debajo de los últimos 100vh, así el acercamiento a la pantalla se funde con él. */
+   El hero queda debajo de los últimos 100vh: la laptop aterriza sobre la del hero y se funden. */
 .intro3d {
-  --intro3d-length: 360vh;
+  --intro3d-length: 340vh;
   position: relative;
   z-index: 30;
   height: var(--intro3d-length);
   margin-bottom: -100vh;
-  background: transparent;
   pointer-events: none;
 }
 @media (max-width: 767px), (pointer: coarse) {
   .intro3d {
-    --intro3d-length: 310vh;
+    --intro3d-length: 300vh;
   }
+}
+/* Menos movimiento, ahorro de datos o poca memoria (marcado antes del primer pintado): sin intro. */
+.no-intro3d .intro3d {
+  display: none;
 }
 .intro3d__stage {
   position: relative;
@@ -22,39 +25,65 @@
   background: #ffffff;
   pointer-events: auto;
 }
-.intro3d__canvas,
-.intro3d__poster {
+.intro3d__canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.intro3d__canvas {
   opacity: 0;
-  transition: opacity 0.5s var(--ease);
+  transition: opacity 0.6s var(--ease);
 }
 .intro3d.is-ready .intro3d__canvas {
   opacity: 1;
 }
-/* El póster (recortado a la laptop y su sombra) se dimensiona como el primer fotograma 3D:
-   la laptop ocupa la mitad del encuadre en horizontal (ancho o alto, el que limite) y el 82 % del ancho en vertical. */
+/* El póster (recortado a la laptop y su sombra) tiene el tamaño del primer fotograma 3D: la laptop
+   ocupa la mitad del encuadre en horizontal y el 84 % del ancho en vertical (girada a lo largo). */
 .intro3d__poster {
-  inset: auto;
+  position: absolute;
   left: 50%;
   top: 50%;
-  width: calc(1.18 * min(50vw, 85.4vh));
+  width: calc(var(--poster-k, 1.2) * min(52vw, 84vh));
   height: auto;
   transform: translate(-50%, -50%);
-  transition: opacity 0.5s var(--ease);
+  transition: opacity 0.6s var(--ease);
 }
 @media (max-aspect-ratio: 1/1) {
   .intro3d__poster {
-    width: 97vw;
+    width: calc(var(--poster-k-portrait, 1.2) * 84vw);
   }
 }
 .intro3d.is-ready .intro3d__poster {
   opacity: 0;
 }
+
+/* Indicador de carga discreto: solo si se empieza a bajar antes de que la escena esté lista. */
+.intro3d__loader {
+  position: absolute;
+  left: 50%;
+  bottom: max(32px, env(safe-area-inset-bottom));
+  margin: 0;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.intro3d__loader.is-on {
+  opacity: 1;
+}
+.intro3d__spinner {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(9, 10, 11, 0.14);
+  border-top-color: var(--ink);
+  animation: intro3d-spin 0.9s linear infinite;
+}
+@keyframes intro3d-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .intro3d__hint {
   position: absolute;
   left: 50%;
@@ -64,22 +93,32 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--grafito, #303134);
   margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
-
-/* Alternativa estática (menos movimiento, sin WebGL o equipos modestos): una pantalla, sin pin. */
-.intro3d.is-static {
-  height: auto;
-  margin-bottom: 0;
+.scroll-cue {
+  position: relative;
+  width: 1px;
+  height: 36px;
+  overflow: hidden;
+  background: rgba(9, 10, 11, 0.12);
 }
-.intro3d.is-static .intro3d__stage {
-  height: 100svh;
-  min-height: 520px;
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -40%;
+  width: 1px;
+  height: 40%;
+  background: var(--ink);
+  animation: scroll-cue 1.8s var(--ease) infinite;
 }
-.intro3d.is-static .intro3d__poster {
-  width: min(84vw, 88vh);
+@keyframes scroll-cue {
+  to {
+    top: 100%;
+  }
 }

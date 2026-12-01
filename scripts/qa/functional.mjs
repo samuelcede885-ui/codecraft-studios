@@ -10,47 +10,36 @@ async function page(opts = {}, seen = true, wait = "networkidle") {
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/GL Driver/.test(m.text())) errors.push(m.text()); });
-  await p.addInitScript((s) => { if (s) sessionStorage.setItem("fary-intro-seen", "1"); window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; }; }, seen);
+  await p.addInitScript(() => { window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; }; });
   await p.goto(BASE, { waitUntil: wait });
   return p;
 }
 const settle = (p, ms = 900) => p.waitForTimeout(ms);
 const topOf = (p, sel) => p.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().top), sel);
 
-// 1) Intro de marca y desbloqueo del scroll.
+// 1) Sin intro de marca: lo primero es la laptop y el scroll está libre desde el inicio.
 try {
   const p = await page({}, false, "domcontentloaded");
-  await p.waitForFunction(() => document.documentElement.classList.contains("intro-playing"), null, { timeout: 5000 }).catch(() => {});
-  await p.mouse.move(700, 450); await p.mouse.wheel(0, 900); await p.waitForTimeout(600);
-  const during = await p.evaluate(() => scrollY);
-  await p.waitForFunction(() => window.__faryIntroDone === true, null, { timeout: 6000 });
-  await p.waitForTimeout(700);
-  const introGone = await p.evaluate(() => !document.querySelector(".intro"));
-  await p.mouse.wheel(0, 900); await p.waitForTimeout(1200);
-  const after = await p.evaluate(() => scrollY);
-  ok("Intro de marca: el scroll queda bloqueado mientras se ve", during === 0, `scrollY durante la intro = ${during}`);
-  ok("Intro de marca: termina y se retira del DOM", introGone);
-  ok("Desbloqueo del scroll al terminar la intro", after > 300, `scrollY tras rueda = ${after}`);
+  await p.waitForTimeout(400);
+  const first = await p.evaluate(() => ({ brand: !!document.querySelector(".intro"), laptop: !!document.querySelector(".intro3d__poster, .intro3d__canvas"), locked: document.documentElement.classList.contains("intro-playing") }));
+  await p.mouse.move(700, 450); await p.mouse.wheel(0, 900); await p.waitForTimeout(1200);
+  const y = await p.evaluate(() => scrollY);
+  ok("Sin intro de marca: lo primero que se ve es la laptop", !first.brand && first.laptop && !first.locked, JSON.stringify(first));
+  ok("Scroll libre desde el primer momento", y > 300, `scrollY tras rueda = ${y}`);
   await p.context().close();
-} catch (e) { ok("1) Intro de marca y desbloqueo del scroll. (bloque)", false, String(e.message).split("\n")[0]); for (const c of b.contexts()) await c.close().catch(() => {}); }
-// 1b) Escape omite la intro.
-try {
-  const p = await page({}, false);
-  await p.waitForTimeout(400); await p.keyboard.press("Escape"); await p.waitForTimeout(600);
-  ok("Intro de marca: Escape la omite", await p.evaluate(() => !!window.__faryIntroDone));
-  await p.context().close();
-} catch (e) { ok("1b) Escape omite la intro. (bloque)", false, String(e.message).split("\n")[0]); for (const c of b.contexts()) await c.close().catch(() => {}); }
+} catch (e) { ok("1) Primera vista (bloque)", false, String(e.message).split("\n")[0]); }
 // 2) Intro 3D: pin, video y fundido con el hero.
 try {
   const p = await page();
-  await p.waitForSelector(".intro3d.is-ready", { timeout: 20000 });
+  await p.mouse.move(10, 10); await p.mouse.wheel(0, 1); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0));
+  await p.waitForSelector(".intro3d.is-ready", { timeout: 30000 });
   const total = await p.evaluate(() => document.querySelector(".intro3d").offsetHeight - innerHeight);
-  await p.evaluate((y) => scrollTo(0, y), Math.round(total * 0.5)); await settle(p, 1400);
+  await p.evaluate((y) => scrollTo(0, y), Math.round(total * 0.5)); await settle(p, 2200);
   const stTop = await topOf(p, ".intro3d__stage");
   const v1 = await p.evaluate(() => { const v = document.querySelector(".hero-video"); return { paused: v.paused, t: v.currentTime }; });
   ok("Intro 3D: el escenario queda fijo (pin) a mitad del recorrido", Math.abs(stTop) <= 1, `top = ${stTop}`);
   ok("Intro 3D: el video arranca al abrirse la tapa", !v1.paused, JSON.stringify(v1));
-  await p.evaluate((y) => scrollTo(0, y), total + 1); await settle(p, 1500);
+  await p.evaluate((y) => scrollTo(0, y), total + 1); await settle(p, 3000);
   const end = await p.evaluate(() => ({ op: getComputedStyle(document.querySelector(".intro3d__stage")).opacity, heroTop: Math.round(document.getElementById("inicio").getBoundingClientRect().top), cover: window.__faryIntro3dCover, playing: !document.querySelector(".hero-video").paused }));
   ok("Intro 3D: al final se funde y deja el hero arriba con el video en marcha", end.op === "0" && Math.abs(end.heroTop) <= 2 && end.cover === false && end.playing, JSON.stringify(end));
   await p.evaluate((y) => scrollTo(0, y), Math.round(total * 0.2));
@@ -223,7 +212,6 @@ try {
 try {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
-  await p.addInitScript(() => sessionStorage.setItem("fary-intro-seen", "1"));
   await p.goto(BASE + "?proyecto=gramercy#cotizacion", { waitUntil: "networkidle" }); await settle(p, 2500);
   const r = await p.evaluate(() => ({ top: Math.round(document.getElementById("cotizacion").getBoundingClientRect().top), ref: (document.querySelector(".ref-card")?.textContent || "").slice(0, 40) }));
   ok("Enlace con ancla y referencia: abre en el formulario con Gramercy elegido", r.top > -40 && r.top < 900 - 150 && /Gramercy/.test(r.ref), JSON.stringify(r));
@@ -241,13 +229,44 @@ try {
 // 14) Pérdida del contexto WebGL (móvil en segundo plano): pasa a la alternativa estática.
 try {
   const p = await page();
-  await p.waitForSelector(".intro3d.is-ready", { timeout: 20000 });
+  await p.mouse.move(10, 10); await p.mouse.wheel(0, 1); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0));
+  await p.waitForSelector(".intro3d.is-ready", { timeout: 30000 });
   await p.evaluate(() => { const c = document.querySelector(".intro3d__canvas"); const gl = c.getContext("webgl2") || c.getContext("webgl"); gl.getExtension("WEBGL_lose_context").loseContext(); });
   await settle(p, 1200);
-  const st = await p.evaluate(() => ({ cls: document.querySelector(".intro3d").className, canvas: !!document.querySelector(".intro3d canvas"), cover: window.__faryIntro3dCover }));
-  ok("WebGL perdido: la intro pasa a imagen fija y libera el hero", /is-static/.test(st.cls) && !st.canvas && st.cover === false, JSON.stringify(st));
+  const st = await p.evaluate(() => ({ intro: !!document.querySelector(".intro3d"), heroTop: Math.round(document.getElementById("inicio").getBoundingClientRect().top), cover: window.__faryIntro3dCover }));
+  ok("WebGL perdido: la intro se retira y el hero (con la misma laptop) queda primero", !st.intro && Math.abs(st.heroTop) < 5 && st.cover === false, JSON.stringify(st));
   await p.context().close();
 } catch (e) { ok("14) WebGL perdido (bloque)", false, String(e.message).split("\n")[0]); }
+
+// 15) Hero: un mensaje, pie de foto sincronizado con el video y aviso de concepto.
+try {
+  const p = await page({ reducedMotion: "reduce" });
+  const h = await p.evaluate(() => ({ h1: document.querySelector("h1")?.textContent?.trim(), note: document.querySelector(".hero__onscreen")?.textContent, laptop: !!document.querySelector(".hero-device__img"), intro: !!document.querySelector(".intro3d") }));
+  ok("Hero: titular único 'Transformamos ideas en productos digitales.'", h.h1 === "Transformamos ideas en productos digitales.", h.h1);
+  ok("Hero: Bunzo Burgers etiquetado como concepto", /Bunzo Burgers/.test(h.note || "") && /concepto/i.test(h.note || ""), h.note);
+  ok("Menos movimiento: sin intro 3D, la laptop del hero es lo primero", h.laptop && !h.intro, JSON.stringify(h));
+  await p.evaluate(() => { const v = document.querySelector(".hero-video"); v.currentTime = 14; });
+  await settle(p, 800);
+  const cap = await p.evaluate(() => document.querySelector('.hero-caption__item[data-state="active"]')?.textContent?.trim());
+  ok("Hero: el pie de foto sigue al tiempo del video (14 s → etapa 03)", /^03/.test(cap || ""), cap);
+  await p.context().close();
+} catch (e) { ok("15) Hero (bloque)", false, String(e.message).split("\n")[0]); }
+// 16) Un solo video a la vez: al pasar por una tarjeta, el destacado se pausa.
+try {
+  const p = await page();
+  await p.evaluate(() => document.getElementById("portafolio").scrollIntoView()); await settle(p, 2500);
+  const featuredPlaying = await p.evaluate(() => !document.querySelector(".featured video")?.paused);
+  await p.evaluate(() => document.getElementById("catalogo").scrollIntoView({ block: "start" })); await settle(p, 1200);
+  const tile = p.locator(".tile__media").first();
+  await tile.scrollIntoViewIfNeeded(); await settle(p, 600);
+  const box = await tile.boundingBox();
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await settle(p, 2000);
+  const n = await p.evaluate(() => [...document.querySelectorAll("video")].filter((v) => !v.paused).length);
+  const label = await tile.evaluate((e) => e.querySelector(".tile__live time")?.textContent);
+  ok("Portafolio: al ver un preview solo suena ese video", n === 1, `videos en marcha: ${n} (destacado antes: ${featuredPlaying})`);
+  ok("Portafolio: el contador del preview muestra el tiempo restante (no 00:00)", /^00:0[1-9]|^00:1/.test(label || ""), label);
+  await p.context().close();
+} catch (e) { ok("16) Un solo video (bloque)", false, String(e.message).split("\n")[0]); }
 
 console.log("errores de consola/página:", JSON.stringify([...new Set(errors)]));
 await b.close();

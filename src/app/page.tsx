@@ -1,7 +1,6 @@
 import { preload } from "react-dom";
 import { site } from "@/config/site";
 import { Header } from "@/components/Header";
-import { Intro } from "@/components/Intro";
 import { HeroExperience } from "@/components/hero/HeroExperience";
 import { LaptopIntro } from "@/components/intro3d/LaptopIntro";
 import { FeaturedProject } from "@/components/portfolio/FeaturedProject";
@@ -30,11 +29,12 @@ const organization = {
 export default function Home() {
   // Primera imagen que se ve (LCP): el póster de la intro 3D (la laptop cerrada). El del video del
   // hero ya no es lo primero en pantalla, así que no compite con él.
-  preload(withBase("/intro3d/poster-closed.webp"), { as: "image", fetchPriority: "high" });
+  // Cada pantalla precarga solo su versión (la vertical, en móvil), igual que el <picture>.
+  preload(withBase("/intro3d/poster-closed.webp"), { as: "image", fetchPriority: "high", media: "(min-aspect-ratio: 1/1)" });
+  preload(withBase("/intro3d/poster-closed-portrait.webp"), { as: "image", fetchPriority: "high", media: "(max-aspect-ratio: 1/1)" });
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />
-      <Intro />
       <Header />
       <main id="contenido">
         <LaptopIntro />
